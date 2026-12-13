@@ -1,7 +1,7 @@
 // Teste ponta a ponta da API de cursos.
 // 1) Suba uma API limpa:  DATABASE_URL=pglite://memory PORT=4100 node dist/main.js
-// 2) Rode:                 npm run test:e2e -w @plataforma/api -- http://127.0.0.1:4100
-const API = process.argv[2] ?? 'http://127.0.0.1:4100';
+// 2) Rode:                 npm run test:e2e -w @plataforma/api   (outra URL: variável API_URL)
+const API = process.env.API_URL ?? process.argv[2] ?? 'http://127.0.0.1:4100';
 let failures = 0;
 const ok = (cond, msg) => {
   console.log(`${cond ? 'OK  ' : 'FAIL'} ${msg}`);

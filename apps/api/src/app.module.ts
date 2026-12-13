@@ -2,6 +2,8 @@ import { Controller, Get, type MiddlewareConsumer, Module, type NestModule } fro
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard, OptionalAuthGuard, TenantRequiredGuard } from './auth/auth.guard';
 import { AuthService } from './auth/auth.service';
+import { CohortsController } from './cohorts/cohorts.controller';
+import { CohortsService } from './cohorts/cohorts.service';
 import { CoursesAdminController } from './courses/courses-admin.controller';
 import { CoursesController } from './courses/courses.controller';
 import { CoursesService } from './courses/courses.service';
@@ -28,8 +30,9 @@ class HealthController {
     PlatformController,
     CoursesAdminController,
     CoursesController,
+    CohortsController,
   ],
-  providers: [TenantService, AuthService, CoursesService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
+  providers: [TenantService, AuthService, CoursesService, CohortsService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

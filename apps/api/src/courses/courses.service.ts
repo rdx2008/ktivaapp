@@ -2,6 +2,8 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundEx
 import {
   and,
   asc,
+  cohortCourses,
+  cohortMembers,
   count,
   courseModules,
   courses,
@@ -504,17 +506,32 @@ export class CoursesService {
 
   private async enrolledCourseIds(tenantId: string, user: UserRow | null): Promise<Set<string>> {
     if (!user) return new Set();
-    const rows = await this.db
-      .select({ courseId: enrollments.courseId })
-      .from(enrollments)
-      .where(
-        and(
-          eq(enrollments.tenantId, tenantId),
-          eq(enrollments.userId, user.id),
-          or(isNull(enrollments.expiresAt), gt(enrollments.expiresAt, new Date())),
+    const now = new Date();
+    const [direct, viaCohort] = await Promise.all([
+      this.db
+        .select({ courseId: enrollments.courseId })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.tenantId, tenantId),
+            eq(enrollments.userId, user.id),
+            or(isNull(enrollments.expiresAt), gt(enrollments.expiresAt, now)),
+          ),
         ),
-      );
-    return new Set(rows.map((r) => r.courseId));
+      // Acesso herdado das turmas em que o aluno está.
+      this.db
+        .select({ courseId: cohortCourses.courseId })
+        .from(cohortMembers)
+        .innerJoin(cohortCourses, eq(cohortMembers.cohortId, cohortCourses.cohortId))
+        .where(
+          and(
+            eq(cohortMembers.tenantId, tenantId),
+            eq(cohortMembers.userId, user.id),
+            or(isNull(cohortMembers.expiresAt), gt(cohortMembers.expiresAt, now)),
+          ),
+        ),
+    ]);
+    return new Set([...direct, ...viaCohort].map((r) => r.courseId));
   }
 
   private async progressRows(tenantId: string, user: UserRow | null, courseIds: string[]): Promise<ProgressRow[]> {

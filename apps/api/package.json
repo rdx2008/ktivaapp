@@ -7,7 +7,7 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:e2e": "node test/courses.e2e.mjs"
+    "test:e2e": "node test/courses.e2e.mjs && node test/cohorts.e2e.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

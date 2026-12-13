@@ -7,3 +7,4 @@ export * from './theme';
 export * from './schemas';
 export * from './courses';
 export * from './video';
+export * from './cohorts';

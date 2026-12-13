@@ -61,13 +61,20 @@ npm run dev
 - Matrícula manual por e-mail (o aluno precisa ter conta). Webhooks Hotmart/Kiwify entram depois.
 - Progresso por aula, "continuar assistindo" e próxima aula.
 
-Teste ponta a ponta da API (39 verificações):
+## Turmas
+
+- Uma turma reúne alunos e libera um conjunto de cursos para todos eles (`/admin/turmas`).
+- O aluno tem acesso a um curso se: for da equipe, o curso for aberto, tiver matrícula direta **ou** estiver numa turma que inclui o curso.
+- Trocar os cursos da turma ou remover o aluno muda o acesso na hora.
+- Rotas: `/admin/cohorts…` e `/admin/cohort-members/:id` (owner/admin).
+
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
 $env:DATABASE_URL='pglite://memory'; $env:PORT='4100'; node dist/main.js
 # terminal 2, na raiz
-npm run test:e2e -w @plataforma/api -- http://127.0.0.1:4100
+npm run test:e2e -w @plataforma/api
 ```
 
 ## Banco de dados
@@ -90,4 +97,4 @@ npm run test:e2e -w @plataforma/api -- http://127.0.0.1:4100
 
 ## Próximos passos (MVP web)
 
-~~Cursos e vitrine~~ ✓ → turmas e acessos → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
+~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.

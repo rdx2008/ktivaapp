@@ -841,3 +841,19 @@ a.lesson-nav-item:hover {
 .course-hero .stack > .btn {
   justify-self: start;
 }
+
+/* ═══════════════════════ Turmas ═══════════════════════ */
+.check-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.check-list .check {
+  padding: 8px 10px;
+  border-radius: calc(var(--radius) * 0.75);
+}
+.check-list .check:hover {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
