@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engaje.me: 3 versões de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Sora:wght@600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+  body { margin: 0; padding: 32px; font-family: system-ui, 'Segoe UI', sans-serif; background: #f3f3f6; color: #14121f; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p { margin: 0 0 24px; color: #5b5870; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .desc { margin: 0 0 12px; font-size: 0.92rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 150px; gap: 14px; }
+  .tile { display: grid; place-items: center; padding: 34px 28px; border-radius: 16px; }
+  .light { background: #fff; color: #14121f; border: 1px solid #e3e2ea; }
+  .dark { background: #14121f; color: #fff; }
+  .tile svg { width: 100%; max-width: 330px; height: auto; display: block; }
+  .icon svg { width: 84px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Engaje.me: 3 versões de logo</h1>
+<p>Cada versão aparece em fundo claro, em fundo escuro e só o símbolo (ícone do app).</p>
+<div id="out"></div>
+<script>
+const logos = [
+  {
+    name: '1. Ponto',
+    desc: 'O "e" de engaje com o ponto do ".me". Laranja-coral: quente e próximo. Fonte Poppins.',
+    icon: `<rect width="100" height="100" rx="26" fill="#FF5A3C"/>
+      <path d="M28 50H72A22 22 0 1 0 66.9 64.1" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="80" cy="79" r="6.5" fill="#fff"/>`,
+    text: `<text x="124" y="69" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="54" letter-spacing="-1.5" fill="currentColor">engaje<tspan fill="#FF5A3C">.me</tspan></text>`,
+  },
+  {
+    name: '2. Elo',
+    desc: 'Dois anéis entrelaçados: o criador e a comunidade. Azul: tecnologia e confiança. Fonte Sora.',
+    icon: `<circle cx="36" cy="50" r="24" fill="none" stroke="#3B5BFF" stroke-width="11"/>
+      <circle cx="64" cy="50" r="24" fill="none" stroke="#22D3EE" stroke-width="11"/>
+      <path d="M40.2 26.4A24 24 0 0 1 56.8 38" fill="none" stroke="#3B5BFF" stroke-width="11"/>`,
+    text: `<text x="122" y="68" font-family="Sora, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="50" letter-spacing="-1.5" fill="currentColor">Engaje<tspan fill="#3B5BFF">.me</tspan></text>`,
+  },
+  {
+    name: '3. Sobe',
+    desc: 'Balão de conversa com barras subindo: comunidade que evolui. Verde: crescimento. Fonte Space Grotesk.',
+    icon: `<path d="M26 8H74A18 18 0 0 1 92 26V56A18 18 0 0 1 74 74H46L26 93V74A18 18 0 0 1 8 56V26A18 18 0 0 1 26 8Z" fill="#10B981"/>
+      <rect x="29" y="44" width="11" height="16" rx="3" fill="#fff"/>
+      <rect x="44.5" y="34" width="11" height="26" rx="3" fill="#fff"/>
+      <rect x="60" y="23" width="11" height="37" rx="3" fill="#fff"/>`,
+    text: `<text x="122" y="67" font-family="'Space Grotesk', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="52" letter-spacing="-2" fill="currentColor">engaje<tspan fill="#10B981">.me</tspan></text>`,
+  },
+];
+const full = (l) => `<svg viewBox="0 0 440 100" role="img" aria-label="Engaje.me">${l.icon}${l.text}</svg>`;
+const icon = (l) => `<svg viewBox="0 0 100 100" role="img" aria-label="Símbolo">${l.icon}</svg>`;
+document.getElementById('out').innerHTML = logos.map((l) => `
+  <section>
+    <h2>${l.name}</h2>
+    <p class="desc">${l.desc}</p>
+    <div class="row">
+      <div class="tile light">${full(l)}</div>
+      <div class="tile dark">${full(l)}</div>
+      <div class="tile light icon">${icon(l)}</div>
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>

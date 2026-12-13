@@ -1,18 +1,37 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Metadata } from 'next';
-import { defaultTheme, fontStylesheetUrl, themeToCssVars } from '@plataforma/shared';
+import { defaultTheme, fontStylesheetUrl, themeToCssVars, type Theme } from '@plataforma/shared';
 import { getTenantContext } from '@/lib/server-api';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = await getTenantContext();
   if (ctx.tenant) return { title: { default: ctx.tenant.name, template: `%s · ${ctx.tenant.name}` } };
-  return { title: 'Plataforma: seu app, sua comunidade, sua marca' };
+  // A marca Engaje.me só aparece no domínio principal; os sites dos clientes são white-label.
+  if (ctx.platform) {
+    return {
+      title: 'Engaje.me: cursos, comunidade e gamificação com a sua marca',
+      description:
+        'Troque a área de membros genérica, o grupo de WhatsApp e o Drive por uma plataforma com a sua marca.',
+      icons: { icon: '/engajeme-icone.svg' },
+    };
+  }
+  return { title: 'Página não encontrada' };
 }
+
+/** Identidade do Engaje.me, usada só no domínio principal. */
+const platformTheme: Theme = {
+  ...defaultTheme,
+  primary: '#FF5A3C',
+  primaryContrast: '#14121F',
+  background: '#14121F',
+  surface: '#1E1B2C',
+  fontFamily: 'Poppins',
+};
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const ctx = await getTenantContext();
-  const theme = ctx.tenant?.theme ?? defaultTheme;
+  const theme = ctx.tenant?.theme ?? (ctx.platform ? platformTheme : defaultTheme);
   const fontUrl = fontStylesheetUrl(theme.fontFamily);
 
   return (

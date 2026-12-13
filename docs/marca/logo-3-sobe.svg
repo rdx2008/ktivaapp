@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 100" role="img" aria-label="engaje.me">
+  <!-- Versão 3 "Sobe": balão de conversa com barras subindo (comunidade + evolução). Fonte do texto: Space Grotesk 700 -->
+  <path d="M26 8H74A18 18 0 0 1 92 26V56A18 18 0 0 1 74 74H46L26 93V74A18 18 0 0 1 8 56V26A18 18 0 0 1 26 8Z" fill="#10B981"/>
+  <rect x="29" y="44" width="11" height="16" rx="3" fill="#fff"/>
+  <rect x="44.500" y="34" width="11" height="26" rx="3" fill="#fff"/>
+  <rect x="60" y="23" width="11" height="37" rx="3" fill="#fff"/>
+  <text x="122" y="67" font-family="'Space Grotesk', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="52" letter-spacing="-2" fill="currentColor">engaje<tspan fill="#10B981">.me</tspan></text>
+</svg>

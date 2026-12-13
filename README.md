@@ -1,4 +1,6 @@
-# Plataforma (nome provisório)
+# Engaje.me
+
+> Marca: logo e ícone em `docs/marca/final/` (cor `#FF5A3C`, fonte Poppins 700). O escopo interno dos pacotes continua `@plataforma/*`.
 
 SaaS multi-tenant: cada cliente (mentor, educador, comunidade) tem a própria plataforma, com marca, endereço,
 cursos, comunidade e gamificação. **Fase atual: só a web.** Os apps (Expo) vêm por último; a base já está preparada.

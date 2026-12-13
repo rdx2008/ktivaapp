@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { CatalogResponse } from '@plataforma/shared';
 import { CreateTenantForm } from '@/components/CreateTenantForm';
+import { EngajeLogo } from '@/components/EngajeLogo';
 import { Showcase } from '@/components/courses/Showcase';
 import { StatusScreen } from '@/components/StatusScreen';
 import { TenantHeader } from '@/components/TenantHeader';
@@ -70,12 +71,9 @@ function PlatformHome() {
     <>
       <header className="topbar">
         <div className="container">
-          <span className="brand">
-            <span className="brand-mark" aria-hidden>
-              P
-            </span>
-            Plataforma
-          </span>
+          <Link href="/" className="brand" aria-label="Engaje.me">
+            <EngajeLogo height={34} />
+          </Link>
         </div>
       </header>
       <main className="container">
