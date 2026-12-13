@@ -9,7 +9,8 @@ export const config = {
   publicScheme: env.PUBLIC_SCHEME ?? 'http',
   publicPort: env.PUBLIC_PORT ?? '3000',
   sessionDays: Number(env.SESSION_DAYS ?? 30),
-  cookieSecure: env.NODE_ENV === 'production',
+  // Cookie "Secure" só quando o site é servido por HTTPS; num domínio de teste em http:// o navegador o descartaria.
+  cookieSecure: (env.PUBLIC_SCHEME ?? 'http') === 'https',
 };
 
 export function publicUrlForHost(hostname: string): string {

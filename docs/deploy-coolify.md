@@ -55,9 +55,26 @@ Cada um recebe o próprio certificado. Serve para validar o deploy e os primeiro
 Siga a documentação oficial: <https://coolify.io/docs/knowledge-base/proxy/traefik/wildcard-certs>.
 Esta parte **não foi testada** neste projeto.
 
+## Teste com domínio temporário do Coolify (sslip.io)
+
+Dá para testar sem domínio próprio, usando o endereço `algo.IP.sslip.io` que o Coolify gera. Esses endereços costumam ser servidos por **http**, então:
+
+| Onde | Valor |
+|---|---|
+| `PLATFORM_DOMAIN` | o endereço completo, ex.: `abc123.1.2.3.4.sslip.io` |
+| `PUBLIC_SCHEME` | `http` |
+| `PUBLIC_PORT` | `80` |
+| *Domains* do serviço `web` | `http://abc123.1.2.3.4.sslip.io:3000` |
+
+Para abrir a plataforma de um cliente, acrescente o endereço dele em *Domains*, separado por vírgula, e refaça o deploy:
+`http://abc123.1.2.3.4.sslip.io:3000,http://teste.abc123.1.2.3.4.sslip.io:3000`
+O DNS do sslip.io já resolve qualquer prefixo para o mesmo IP.
+
+Com `PUBLIC_SCHEME=http` o cookie de login deixa de ser marcado como seguro. Use isso **só para teste**; em produção mantenha `https`.
+
 ## Cuidados
 
-- **Só funciona com HTTPS.** Em produção o cookie de login é marcado como seguro; por `http://` o login não se mantém.
+- **HTTPS em produção.** Com `PUBLIC_SCHEME=https` (o padrão) o cookie de login é marcado como seguro; acessando por `http://` o login não se mantém.
 - **`PLATFORM_DOMAIN` precisa ser igual ao domínio principal.** É por ele que o sistema distingue a página de cadastro dos sites dos clientes.
 - **Backup.** Configure o backup agendado do Postgres no Coolify, com destino externo (S3, R2 ou Backblaze). Sem isso, perder o servidor é perder os dados.
 - **Vídeos e imagens** não ficam no servidor: os cursos usam links (YouTube, Vimeo, Panda, Bunny).
