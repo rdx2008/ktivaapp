@@ -21,7 +21,13 @@ export function TenantHeader({ tenant, me }: { tenant: PublicTenant; me: PublicU
         <nav className="nav">
           {me ? (
             <>
-              <span className="muted">Olá, {me.name.split(' ')[0]}</span>
+              <Link href="/" className="nav-link">
+                Cursos
+              </Link>
+              <Link href="/comunidade" className="nav-link">
+                Comunidade
+              </Link>
+              <span className="muted nav-hello">Olá, {me.name.split(' ')[0]}</span>
               {canManage && (
                 <Link href="/admin/cursos" className="btn btn-ghost">
                   Painel

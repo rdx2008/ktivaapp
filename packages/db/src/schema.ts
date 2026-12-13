@@ -246,6 +246,101 @@ export const cohortMembers = pgTable(
   (t) => [uniqueIndex('cohort_members_cohort_user_uq').on(t.cohortId, t.userId), index('cohort_members_user_idx').on(t.userId)],
 );
 
+/* ───────────────────────────── Comunidade ───────────────────────────── */
+
+/** all = qualquer membro logado; cohorts = só alunos das turmas vinculadas. */
+export const communityVisibility = pgEnum('community_visibility', ['all', 'cohorts']);
+
+export const communityGroups = pgTable(
+  'community_groups',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    visibility: communityVisibility('visibility').notNull().default('all'),
+    position: integer('position').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index('community_groups_tenant_idx').on(t.tenantId, t.position)],
+);
+
+export const communityGroupCohorts = pgTable(
+  'community_group_cohorts',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => communityGroups.id, { onDelete: 'cascade' }),
+    cohortId: uuid('cohort_id')
+      .notNull()
+      .references(() => cohorts.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.cohortId] }), index('community_group_cohorts_cohort_idx').on(t.cohortId)],
+);
+
+export const posts = pgTable(
+  'posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => communityGroups.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index('posts_group_created_idx').on(t.groupId, t.createdAt)],
+);
+
+export const postComments = pgTable(
+  'post_comments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('post_comments_post_idx').on(t.postId, t.createdAt)],
+);
+
+export const postLikes = pgTable(
+  'post_likes',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] })],
+);
+
+export type CommunityGroupRow = typeof communityGroups.$inferSelect;
+export type PostRow = typeof posts.$inferSelect;
 export type TenantRow = typeof tenants.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type CourseRow = typeof courses.$inferSelect;

@@ -1,5 +1,5 @@
 import { Body, ConflictException, Controller, Inject, NotFoundException, Post } from '@nestjs/common';
-import { domains, eq, tenants, users, type Database } from '@plataforma/db';
+import { communityGroups, domains, eq, tenants, users, type Database } from '@plataforma/db';
 import { createTenantSchema, defaultTheme, type CreateTenantInput } from '@plataforma/shared';
 import { hashPassword } from '../auth/password';
 import { config, publicUrlForHost } from '../config';
@@ -37,6 +37,8 @@ export class PlatformController {
         passwordHash,
         role: 'owner',
       });
+      // Toda plataforma nasce com um grupo aberto na comunidade.
+      await tx.insert(communityGroups).values({ tenantId: t.id, name: 'Geral', description: 'Converse com toda a comunidade.' });
       return t;
     });
 

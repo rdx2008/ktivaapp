@@ -68,7 +68,16 @@ npm run dev
 - Trocar os cursos da turma ou remover o aluno muda o acesso na hora.
 - Rotas: `/admin/cohorts…` e `/admin/cohort-members/:id` (owner/admin).
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas, sempre contra uma API recém-iniciada):
+## Comunidade
+
+- Grupos (`/admin/comunidade`): **abertos** a todo membro ou **fechados** para turmas escolhidas. Toda plataforma nasce com o grupo "Geral".
+- Feed em `/comunidade` (só logado): posts de texto, curtidas, comentários, "carregar mais" e posts fixados pela equipe.
+- O autor apaga o que é seu; a equipe apaga qualquer coisa e fixa posts.
+- Quem não está na turma recebe 404 para tudo do grupo fechado (lista, posts, comentários, curtidas).
+- Rotas: `/community/…` (membros) e `/admin/community/groups…` (owner/admin).
+- Ainda não tem: imagens nos posts, menções, notificações e atualização em tempo real.
+
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
@@ -97,4 +106,4 @@ npm run test:e2e -w @plataforma/api
 
 ## Próximos passos (MVP web)
 
-~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
+~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → ~~comunidade~~ ✓ (falta o que está listado em "Ainda não tem") → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.

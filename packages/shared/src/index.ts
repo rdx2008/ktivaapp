@@ -8,3 +8,4 @@ export * from './schemas';
 export * from './courses';
 export * from './video';
 export * from './cohorts';
+export * from './community';

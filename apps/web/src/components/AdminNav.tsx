@@ -3,6 +3,7 @@ import Link from 'next/link';
 const items = [
   { key: 'cursos', href: '/admin/cursos', label: 'Cursos' },
   { key: 'turmas', href: '/admin/turmas', label: 'Turmas' },
+  { key: 'comunidade', href: '/admin/comunidade', label: 'Comunidade' },
   { key: 'marca', href: '/admin/marca', label: 'Marca' },
 ] as const;
 

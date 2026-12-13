@@ -857,3 +857,184 @@ a.lesson-nav-item:hover {
 .check-list .check:hover {
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
 }
+
+/* ═══════════════════════ Comunidade ═══════════════════════ */
+.nav-link {
+  padding: 6px 10px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 500;
+}
+.nav-link:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.community {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 680px);
+  gap: 32px;
+  padding: 28px 0 72px;
+  align-items: start;
+}
+.community-side {
+  position: sticky;
+  top: 16px;
+}
+.community-side nav {
+  display: grid;
+  gap: 2px;
+}
+.group-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: calc(var(--radius) * 0.75);
+  text-decoration: none;
+  color: var(--color-muted);
+}
+.group-link:hover {
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.group-link.active {
+  color: var(--color-text);
+  font-weight: 600;
+  background: var(--color-surface);
+}
+.community-main {
+  display: grid;
+  gap: 16px;
+}
+.composer {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.composer-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.composer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer-group .select {
+  height: 38px;
+  width: auto;
+}
+.post {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.post.pinned {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+.pin-flag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-primary) 30%, var(--color-surface));
+}
+.badge-brand {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  color: var(--color-text);
+}
+.post-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.pill:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.pill.on {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+.pill-label {
+  color: var(--color-muted);
+}
+.comments {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.comment {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.comment .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 0.8rem;
+}
+.comment .post-body {
+  padding-left: 40px;
+}
+.comment .link-btn {
+  margin-left: 34px;
+}
+.comments .inline-add {
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .community {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .community-side {
+    position: static;
+  }
+  .community-side nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .group-link {
+    white-space: nowrap;
+  }
+  .nav-hello,
+  .pill-label {
+    display: none;
+  }
+}

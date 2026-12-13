@@ -4,6 +4,8 @@ import { AuthGuard, OptionalAuthGuard, TenantRequiredGuard } from './auth/auth.g
 import { AuthService } from './auth/auth.service';
 import { CohortsController } from './cohorts/cohorts.controller';
 import { CohortsService } from './cohorts/cohorts.service';
+import { CommunityAdminController, CommunityController } from './community/community.controller';
+import { CommunityService } from './community/community.service';
 import { CoursesAdminController } from './courses/courses-admin.controller';
 import { CoursesController } from './courses/courses.controller';
 import { CoursesService } from './courses/courses.service';
@@ -31,8 +33,10 @@ class HealthController {
     CoursesAdminController,
     CoursesController,
     CohortsController,
+    CommunityController,
+    CommunityAdminController,
   ],
-  providers: [TenantService, AuthService, CoursesService, CohortsService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
+  providers: [TenantService, AuthService, CoursesService, CohortsService, CommunityService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
