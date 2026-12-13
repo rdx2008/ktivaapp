@@ -1,0 +1,7 @@
+import { z } from 'zod';
+
+// Mensagens de validação padrão em português.
+z.config(z.locales.ptBR());
+
+export * from './theme';
+export * from './schemas';

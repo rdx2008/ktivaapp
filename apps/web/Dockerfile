@@ -1,0 +1,23 @@
+# Build a partir da RAIZ do monorepo:  docker build -f apps/web/Dockerfile .
+FROM node:24-alpine AS build
+WORKDIR /repo
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json turbo.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/db/package.json packages/db/
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci --ignore-scripts
+COPY packages/shared ./packages/shared
+COPY apps/web ./apps/web
+RUN npx turbo run build --filter=@plataforma/web
+
+FROM node:24-alpine
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+WORKDIR /app
+# output: 'standalone' com outputFileTracingRoot na raiz do monorepo
+COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]

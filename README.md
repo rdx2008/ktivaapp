@@ -1,0 +1,70 @@
+# Plataforma (nome provisório)
+
+SaaS multi-tenant: cada cliente (mentor, educador, comunidade) tem a própria plataforma, com marca, endereço,
+cursos, comunidade e gamificação. **Fase atual: só a web.** Os apps (Expo) vêm por último; a base já está preparada.
+
+## Estrutura
+
+```
+apps/
+  api/        NestJS: REST, multi-tenant, auth por sessão (cookie na web, Bearer no app)
+  web/        Next.js 16: páginas de cada cliente + página de cadastro de novos clientes
+packages/
+  shared/     Zod schemas, tipos e tema (usados pela web, pela API e, no futuro, pelo app)
+  db/         Drizzle ORM: schema, migrações (drizzle/), conexão Postgres ou PGlite
+docs/         Análise de mercado e decisão de arquitetura
+```
+
+## Rodar localmente (sem Docker)
+
+Requer Node 22.12+ (testado no 25).
+
+```powershell
+npm install
+npm run dev
+```
+
+- Domínio raiz (cadastro de clientes): http://localhost:3000
+- Cada cliente abre em `http://<slug>.localhost:3000` (Chrome/Edge resolvem `*.localhost` sozinhos)
+- API: http://localhost:4000 (o banco local é um PGlite em `apps/api/.data`; apague a pasta para zerar)
+
+## Como o multi-tenant funciona
+
+1. O navegador acessa `cliente.suaplataforma.com.br` (ou, no futuro, o domínio próprio do cliente).
+2. A web (Next) repassa o `Host` para a API em toda chamada (`/api/*` é um proxy de mesma origem).
+3. A API procura o hostname na tabela `domains` para descobrir o tenant. O domínio raiz (`PLATFORM_DOMAIN`) é a área de cadastro.
+4. Sessões são presas ao tenant: o token de um cliente não vale em outro.
+5. **App (futuro):** manda `X-Tenant-Id` (embutido no build) + `Authorization: Bearer`. Faz login com `X-Auth-Mode: token` para receber o token no corpo.
+
+## Endpoints atuais
+
+| Método | Rota | Acesso |
+|---|---|---|
+| GET | `/health` | público |
+| GET | `/tenant/current` | público, retorna tenant e tema pelo host |
+| POST | `/platform/tenants` | só no domínio raiz: cria cliente + dono |
+| POST | `/auth/signup`, `/auth/login` | no domínio do cliente |
+| POST | `/auth/logout`, GET `/auth/me` | logado |
+| PATCH | `/tenant/theme` | owner/admin |
+
+## Banco de dados
+
+- Alterou `packages/db/src/schema.ts`? Rode `npm run db:generate` para criar a migração em `packages/db/drizzle/`.
+- As migrações rodam sozinhas quando a API sobe.
+
+## Deploy no Coolify
+
+1. Suba o repositório para o GitHub.
+2. No Coolify: **New Resource → Docker Compose**, apontando para `docker-compose.yml`.
+3. Variáveis: `PLATFORM_DOMAIN`, `POSTGRES_PASSWORD` (veja `.env.example`).
+4. Domínios do serviço **web**: o domínio raiz e o wildcard `*.PLATFORM_DOMAIN`.
+   - O wildcard precisa de certificado por **DNS challenge** (Traefik + token da Cloudflare). Veja a doc do Coolify sobre wildcard certificates.
+   - No DNS, crie `A` para `PLATFORM_DOMAIN` e `*.PLATFORM_DOMAIN` apontando para a VPS.
+5. **Não** exponha a API publicamente por enquanto (a web fala com ela pela rede interna). Quando o app chegar, publique `api.PLATFORM_DOMAIN`.
+6. Configure o backup agendado do Postgres no Coolify (destino S3/R2).
+
+> Ainda não testado em Docker/Coolify: os Dockerfiles e o compose foram escritos, mas a máquina de desenvolvimento não tem Docker.
+
+## Próximos passos (MVP web)
+
+Cursos e vitrine → turmas e acessos → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.

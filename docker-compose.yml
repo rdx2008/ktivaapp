@@ -1,0 +1,50 @@
+# Usado pelo Coolify (Resource > Docker Compose) e também para rodar tudo localmente com Docker.
+# No Coolify: defina os domínios do serviço "web" na interface e preencha as variáveis abaixo.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plataforma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-plataforma}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://${POSTGRES_USER:-plataforma}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-plataforma}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:?defina PLATFORM_DOMAIN (ex. suaplataforma.com.br)}
+      PUBLIC_SCHEME: ${PUBLIC_SCHEME:-https}
+      PUBLIC_PORT: ${PUBLIC_PORT:-443}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
+    depends_on:
+      - api
+    # Local sem Coolify: descomente para acessar em http://localhost:3000
+    # ports:
+    #   - '3000:3000'
+
+volumes:
+  pgdata:
