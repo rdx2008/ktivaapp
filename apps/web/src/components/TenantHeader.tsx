@@ -27,6 +27,9 @@ export function TenantHeader({ tenant, me }: { tenant: PublicTenant; me: PublicU
               <Link href="/comunidade" className="nav-link">
                 Comunidade
               </Link>
+              <Link href="/ranking" className="nav-link">
+                Ranking
+              </Link>
               <span className="muted nav-hello">Olá, {me.name.split(' ')[0]}</span>
               {canManage && (
                 <Link href="/admin/cursos" className="btn btn-ghost">

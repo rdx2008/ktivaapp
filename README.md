@@ -79,7 +79,16 @@ npm run dev
 - Rotas: `/community/…` (membros) e `/admin/community/groups…` (owner/admin).
 - Ainda não tem: imagens nos posts, menções, notificações e atualização em tempo real.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade, sempre contra uma API recém-iniciada):
+## Gamificação
+
+- Pontos calculados na hora a partir da atividade real: aula concluída 10, curso concluído 50, post 5, comentário 2, curtida recebida 1 (curtir o próprio post não conta).
+- Não há saldo guardado: apagar um post ou desmarcar uma aula tira os pontos. Não precisou de migração.
+- 10 níveis (Iniciante → Lenda) e 10 conquistas automáticas, definidos em `packages/shared/src/gamification.ts`.
+- Ranking em `/ranking` (geral ou últimos 30 dias), só com alunos; a equipe vê os próprios pontos mas não entra.
+- Rotas: `GET /gamification/me` e `GET /gamification/leaderboard?period=all|30d` (logado).
+- Ainda não tem: pontos e níveis configuráveis por cliente, prêmios, notificação ao subir de nível. Com muitos alunos, o cálculo na hora deve virar um resumo guardado por usuário.
+
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
@@ -101,4 +110,4 @@ Passo a passo completo em [docs/deploy-coolify.md](docs/deploy-coolify.md): recu
 
 ## Próximos passos (MVP web)
 
-~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → ~~comunidade~~ ✓ (falta o que está listado em "Ainda não tem") → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
+~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → ~~comunidade~~ ✓ (falta o que está listado em "Ainda não tem") → ~~gamificação~~ ✓ → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
