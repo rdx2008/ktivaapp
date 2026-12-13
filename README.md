@@ -95,16 +95,9 @@ npm run test:e2e -w @plataforma/api
 
 ## Deploy no Coolify
 
-1. Suba o repositório para o GitHub.
-2. No Coolify: **New Resource → Docker Compose**, apontando para `docker-compose.yml`.
-3. Variáveis: `PLATFORM_DOMAIN`, `POSTGRES_PASSWORD` (veja `.env.example`).
-4. Domínios do serviço **web**: o domínio raiz e o wildcard `*.PLATFORM_DOMAIN`.
-   - O wildcard precisa de certificado por **DNS challenge** (Traefik + token da Cloudflare). Veja a doc do Coolify sobre wildcard certificates.
-   - No DNS, crie `A` para `PLATFORM_DOMAIN` e `*.PLATFORM_DOMAIN` apontando para a VPS.
-5. **Não** exponha a API publicamente por enquanto (a web fala com ela pela rede interna). Quando o app chegar, publique `api.PLATFORM_DOMAIN`.
-6. Configure o backup agendado do Postgres no Coolify (destino S3/R2).
+Passo a passo completo em [docs/deploy-coolify.md](docs/deploy-coolify.md): recurso do tipo **Docker Compose**, variáveis `PLATFORM_DOMAIN` e `POSTGRES_PASSWORD`, domínio `https://seu-dominio:3000` no serviço `web`.
 
-> Ainda não testado em Docker/Coolify: os Dockerfiles e o compose foram escritos, mas a máquina de desenvolvimento não tem Docker.
+> Os passos de build foram simulados fora do Docker e funcionaram, mas ainda não houve um deploy real no Coolify.
 
 ## Próximos passos (MVP web)
 

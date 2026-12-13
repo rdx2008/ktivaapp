@@ -2,7 +2,7 @@
 FROM node:24-alpine AS build
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1
-COPY package.json package-lock.json turbo.json tsconfig.base.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/
 COPY apps/api/package.json apps/api/
@@ -10,7 +10,9 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --ignore-scripts
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
-RUN npx turbo run build --filter=@plataforma/web
+# Sem turbo aqui: o binário dele é glibc e não roda no Alpine (musl).
+RUN npm run build -w @plataforma/shared \
+ && npm run build -w @plataforma/web
 
 FROM node:24-alpine
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
