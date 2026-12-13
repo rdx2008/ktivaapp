@@ -88,7 +88,17 @@ npm run dev
 - Rotas: `GET /gamification/me` e `GET /gamification/leaderboard?period=all|30d` (logado).
 - Ainda não tem: pontos e níveis configuráveis por cliente, prêmios, notificação ao subir de nível. Com muitos alunos, o cálculo na hora deve virar um resumo guardado por usuário.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação, sempre contra uma API recém-iniciada):
+## Integrações (Hotmart e Kiwify)
+
+- Painel em `/admin/integracoes`: endereço do webhook de cada plataforma, segredo (hottok da Hotmart ou token da Kiwify), vínculo "produto → curso ou turma" e histórico dos últimos avisos.
+- Compra aprovada libera o curso ou a turma; reembolso e chargeback removem só o acesso que veio daquela plataforma (matrícula manual continua).
+- Comprador ainda sem conta: o acesso fica pendente e é liberado quando ele se cadastra com o mesmo e-mail.
+- Conferência de origem: chave longa na URL sempre; com segredo cadastrado, hottok no cabeçalho `X-HOTMART-HOTTOK` (Hotmart) ou assinatura HMAC-SHA1 do corpo em `?signature=` (Kiwify).
+- Rotas: `POST /webhooks/:provider/:key` (pública) e `/admin/integrations…` (owner/admin). Migração `0004_integrations`.
+- **Não validado com as plataformas reais.** A assinatura da Kiwify confere com o exemplo da documentação oficial; os nomes dos campos de produto e comprador (das duas) vêm do formato conhecido e precisam ser confirmados com o botão de teste de cada plataforma.
+- Ainda não tem: confirmação de e-mail no cadastro (quem se cadastrar com o e-mail de um comprador recebe o acesso dele), cancelamento/atraso de assinatura, e-mail de boas-vindas ao comprador.
+
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
@@ -110,4 +120,4 @@ Passo a passo completo em [docs/deploy-coolify.md](docs/deploy-coolify.md): recu
 
 ## Próximos passos (MVP web)
 
-~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → ~~comunidade~~ ✓ (falta o que está listado em "Ainda não tem") → ~~gamificação~~ ✓ → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
+~~Cursos e vitrine~~ ✓ → ~~turmas e acessos~~ ✓ → ~~comunidade~~ ✓ (falta o que está listado em "Ainda não tem") → ~~gamificação~~ ✓ → ~~webhooks Hotmart/Kiwify~~ ✓ (falta validar com as plataformas reais) → Web Push → domínio próprio (Cloudflare for SaaS) → apps.

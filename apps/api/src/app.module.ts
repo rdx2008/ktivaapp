@@ -12,6 +12,8 @@ import { CoursesAdminController } from './courses/courses-admin.controller';
 import { CoursesController } from './courses/courses.controller';
 import { CoursesService } from './courses/courses.service';
 import { DatabaseModule } from './database.module';
+import { IntegrationsAdminController, WebhooksController } from './integrations/integrations.controller';
+import { IntegrationsService } from './integrations/integrations.service';
 import { PlatformController } from './platform/platform.controller';
 import { TenantController } from './tenant/tenant.controller';
 import { TenantMiddleware } from './tenant/tenant.middleware';
@@ -38,8 +40,10 @@ class HealthController {
     CommunityController,
     CommunityAdminController,
     GamificationController,
+    IntegrationsAdminController,
+    WebhooksController,
   ],
-  providers: [TenantService, AuthService, CoursesService, CohortsService, CommunityService, GamificationService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
+  providers: [TenantService, AuthService, CoursesService, CohortsService, CommunityService, GamificationService, IntegrationsService, AuthGuard, OptionalAuthGuard, TenantRequiredGuard],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

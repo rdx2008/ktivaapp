@@ -1184,3 +1184,32 @@ a.lesson-nav-item:hover {
     font-size: 1.7rem;
   }
 }
+
+/* ═══════════════════════ Integrações ═══════════════════════ */
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.event-list li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.event-list li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.event-detail {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .event-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .event-list li > :first-child {
+    grid-column: 1 / -1;
+  }
+}

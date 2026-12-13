@@ -339,6 +339,80 @@ export const postLikes = pgTable(
   (t) => [primaryKey({ columns: [t.postId, t.userId] })],
 );
 
+/* ───────────────────────────── Integrações (Hotmart, Kiwify) ───────────────────────────── */
+
+export const integrationProvider = pgEnum('integration_provider', ['hotmart', 'kiwify']);
+
+/** Uma linha por plataforma de vendas. A chave vai na URL do webhook; o segredo confere a origem. */
+export const integrations = pgTable(
+  'integrations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    provider: integrationProvider('provider').notNull(),
+    urlKey: text('url_key').notNull().unique(),
+    /** Hotmart: hottok. Kiwify: token do webhook (assina o corpo). */
+    secret: text('secret'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('integrations_tenant_provider_uq').on(t.tenantId, t.provider)],
+);
+
+/** Produto da plataforma de vendas -> curso ou turma que ele libera (um dos dois). */
+export const integrationProducts = pgTable(
+  'integration_products',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    provider: integrationProvider('provider').notNull(),
+    externalProductId: text('external_product_id').notNull(),
+    courseId: uuid('course_id').references(() => courses.id, { onDelete: 'cascade' }),
+    cohortId: uuid('cohort_id').references(() => cohorts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('integration_products_lookup_idx').on(t.tenantId, t.provider, t.externalProductId)],
+);
+
+/** Compra aprovada de quem ainda não tem conta: o acesso é liberado quando a pessoa se cadastra. */
+export const pendingGrants = pgTable(
+  'pending_grants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    provider: integrationProvider('provider').notNull(),
+    externalProductId: text('external_product_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('pending_grants_uq').on(t.tenantId, t.email, t.provider, t.externalProductId)],
+);
+
+/** Histórico do que chegou, para o dono conferir. Não guarda o corpo do webhook. */
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    provider: integrationProvider('provider').notNull(),
+    eventType: text('event_type').notNull(),
+    externalProductId: text('external_product_id'),
+    email: text('email'),
+    result: text('result').notNull(),
+    message: text('message').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('webhook_events_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
+export type IntegrationRow = typeof integrations.$inferSelect;
 export type CommunityGroupRow = typeof communityGroups.$inferSelect;
 export type PostRow = typeof posts.$inferSelect;
 export type TenantRow = typeof tenants.$inferSelect;

@@ -5,7 +5,7 @@ import { API_URL } from '@/lib/server-api';
  * Proxy /api/* -> API. O navegador fala só com o domínio do cliente
  * (funciona igual em subdomínio e em domínio próprio, sem CORS e com cookie host-only).
  */
-const FORWARD_REQUEST_HEADERS = ['content-type', 'cookie', 'authorization', 'user-agent', 'accept', 'accept-language'];
+const FORWARD_REQUEST_HEADERS = ['content-type', 'cookie', 'authorization', 'user-agent', 'accept', 'accept-language', 'x-hotmart-hottok'];
 const DROP_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'set-cookie']);
 
 async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {

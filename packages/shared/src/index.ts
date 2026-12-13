@@ -10,3 +10,4 @@ export * from './video';
 export * from './cohorts';
 export * from './community';
 export * from './gamification';
+export * from './integrations';

@@ -6,7 +6,7 @@ import { AppModule } from './app.module';
 import { config } from './config';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true }); // a assinatura da Kiwify é sobre o corpo original
   app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.enableShutdownHooks();

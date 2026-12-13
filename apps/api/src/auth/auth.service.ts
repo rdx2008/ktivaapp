@@ -4,6 +4,7 @@ import { and, eq, gt, sessions, users, type Database, type UserRow } from '@plat
 import type { LoginInput, PublicUser, SignupInput } from '@plataforma/shared';
 import { config } from '../config';
 import { DB } from '../database.module';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { hashPassword, verifyPassword } from './password';
 
 export interface IssuedSession {
@@ -24,7 +25,10 @@ export function toPublicUser(u: UserRow): PublicUser {
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly integrations: IntegrationsService,
+  ) {}
 
   async signup(tenantId: string, input: SignupInput, userAgent?: string): Promise<IssuedSession> {
     const existing = await this.findUser(tenantId, input.email);
@@ -39,6 +43,8 @@ export class AuthService {
         role: 'member',
       })
       .returning();
+    // Compras feitas antes do cadastro (Hotmart, Kiwify) viram acesso agora.
+    await this.integrations.applyPending(tenantId, user);
     return this.createSession(user, userAgent);
   }
 
