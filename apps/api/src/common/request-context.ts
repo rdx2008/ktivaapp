@@ -23,7 +23,12 @@ export const Ctx = createParamDecorator((_: unknown, ec: ExecutionContext): Requ
   return req.ctx;
 });
 
-export const CurrentAuth = createParamDecorator((_: unknown, ec: ExecutionContext): AuthContext => {
+/** Usuário logado ou null (use junto com OptionalAuthGuard). */
+export const MaybeUser = createParamDecorator((_: unknown, ec: ExecutionContext): UserRow | null => {
+  return ec.switchToHttp().getRequest<AppRequest>().auth?.user ?? null;
+});
+
+export const CurrentAuth =createParamDecorator((_: unknown, ec: ExecutionContext): AuthContext => {
   const req = ec.switchToHttp().getRequest<AppRequest>();
   if (!req.auth) throw new Error('AuthGuard não executou');
   return req.auth;

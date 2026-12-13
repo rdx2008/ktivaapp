@@ -46,6 +46,29 @@ npm run dev
 | POST | `/auth/signup`, `/auth/login` | no domínio do cliente |
 | POST | `/auth/logout`, GET `/auth/me` | logado |
 | PATCH | `/tenant/theme` | owner/admin |
+| GET | `/courses`, `/courses/:id` | público (vitrine); o acesso é calculado por usuário |
+| GET | `/lessons/:id` | quem tem acesso, ou aula de degustação |
+| PUT | `/lessons/:id/progress` | logado com acesso |
+| * | `/admin/courses…`, `/admin/modules/:id…`, `/admin/lessons/:id`, `/admin/enrollments/:id` | owner/admin |
+
+## Cursos
+
+- Curso → módulos → aulas, com ordem livre (inclusive mover aula entre módulos).
+- **Rascunho/Publicado** e **acesso**: `restricted` (só matriculados) ou `open` (qualquer membro logado).
+- **Aula de degustação**: liberada para quem ainda não tem acesso, inclusive visitantes.
+- Vídeo por link: YouTube, Vimeo, Panda Video, Bunny Stream ou arquivo `.mp4`/`.m3u8` (HLS via hls.js).
+  O link do vídeo **nunca** é enviado para quem não tem acesso.
+- Matrícula manual por e-mail (o aluno precisa ter conta). Webhooks Hotmart/Kiwify entram depois.
+- Progresso por aula, "continuar assistindo" e próxima aula.
+
+Teste ponta a ponta da API (39 verificações):
+
+```powershell
+# terminal 1, dentro de apps/api (depois de npm run build)
+$env:DATABASE_URL='pglite://memory'; $env:PORT='4100'; node dist/main.js
+# terminal 2, na raiz
+npm run test:e2e -w @plataforma/api -- http://127.0.0.1:4100
+```
 
 ## Banco de dados
 
@@ -67,4 +90,4 @@ npm run dev
 
 ## Próximos passos (MVP web)
 
-Cursos e vitrine → turmas e acessos → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.
+~~Cursos e vitrine~~ ✓ → turmas e acessos → comunidade → gamificação → webhooks Hotmart/Kiwify → Web Push → domínio próprio (Cloudflare for SaaS) → apps.

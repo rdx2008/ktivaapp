@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { CatalogResponse } from '@plataforma/shared';
 import { CreateTenantForm } from '@/components/CreateTenantForm';
+import { Showcase } from '@/components/courses/Showcase';
 import { StatusScreen } from '@/components/StatusScreen';
 import { TenantHeader } from '@/components/TenantHeader';
-import { getMe, getTenantContext } from '@/lib/server-api';
+import { getMe, getTenantContext, serverApi } from '@/lib/server-api';
 
 const platformDomain = process.env.PLATFORM_DOMAIN ?? 'localhost';
 
@@ -19,7 +21,9 @@ export default async function Home() {
   }
 
   const tenant = ctx.tenant;
-  const me = await getMe();
+  const [me, catalogRes] = await Promise.all([getMe(), serverApi<CatalogResponse>('/courses')]);
+  const catalog: CatalogResponse = catalogRes.data ?? { continueWatching: [], courses: [] };
+  const isStaff = me?.role === 'owner' || me?.role === 'admin';
 
   return (
     <>
@@ -55,22 +59,7 @@ export default async function Home() {
           )}
         </section>
 
-        <section style={{ paddingBottom: 72 }}>
-          <h2 style={{ fontSize: '1.2rem' }}>Em breve</h2>
-          <div className="grid-3">
-            {[
-              ['Cursos e trilhas', 'Vitrine estilo streaming com progresso e certificado.'],
-              ['Comunidade', 'Feed e grupos por turma.'],
-              ['Conquistas', 'Pontos, níveis e selos que liberam conteúdo.'],
-            ].map(([t, d]) => (
-              <div className="card" key={t}>
-                <div className="placeholder-thumb" />
-                <strong>{t}</strong>
-                <div className="muted small">{d}</div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <Showcase catalog={catalog} me={me} isStaff={isStaff} />
       </main>
     </>
   );

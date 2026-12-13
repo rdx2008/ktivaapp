@@ -23,8 +23,8 @@ export function TenantHeader({ tenant, me }: { tenant: PublicTenant; me: PublicU
             <>
               <span className="muted">Olá, {me.name.split(' ')[0]}</span>
               {canManage && (
-                <Link href="/admin/marca" className="btn btn-ghost">
-                  Personalizar
+                <Link href="/admin/cursos" className="btn btn-ghost">
+                  Painel
                 </Link>
               )}
               <LogoutButton />

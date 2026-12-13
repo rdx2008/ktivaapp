@@ -43,6 +43,24 @@ export class TenantRequiredGuard implements CanActivate {
   }
 }
 
+/** Exige tenant; se houver sessão válida, preenche req.auth. Nunca bloqueia por falta de login. */
+@Injectable()
+export class OptionalAuthGuard implements CanActivate {
+  constructor(private readonly auth: AuthService) {}
+
+  async canActivate(ec: ExecutionContext): Promise<boolean> {
+    const req = ec.switchToHttp().getRequest<AppRequest>();
+    const tenant = req.ctx?.tenant;
+    if (!tenant) throw new NotFoundException('Plataforma não encontrada');
+    const token = extractToken(req);
+    if (token) {
+      const user = await this.auth.validate(token, tenant.id);
+      if (user) req.auth = { user, token };
+    }
+    return true;
+  }
+}
+
 /** Exige sessão válida no tenant atual; respeita @Roles(...). */
 @Injectable()
 export class AuthGuard implements CanActivate {
