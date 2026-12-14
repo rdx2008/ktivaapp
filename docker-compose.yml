@@ -28,6 +28,9 @@ services:
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:?defina PLATFORM_DOMAIN (ex. suaplataforma.com.br)}
       PUBLIC_SCHEME: ${PUBLIC_SCHEME:-https}
       PUBLIC_PORT: ${PUBLIC_PORT:-443}
+      # Login do painel do dono da plataforma (https://PLATFORM_DOMAIN/plataforma). Vazio = painel desligado.
+      PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

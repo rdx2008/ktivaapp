@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { defaultTheme, fontStylesheetUrl, themeToCssVars, type Theme } from '@plataforma/shared';
+import { StatusScreen } from '@/components/StatusScreen';
 import { getTenantContext } from '@/lib/server-api';
 import './globals.css';
 
@@ -45,7 +46,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </>
         )}
       </head>
-      <body style={themeToCssVars(theme) as CSSProperties}>{children}</body>
+      <body style={themeToCssVars(theme) as CSSProperties}>
+        {/* Cliente suspenso pelo dono da plataforma: nenhuma página dele abre. */}
+        {ctx.tenant?.suspended ? (
+          <StatusScreen title="Plataforma indisponível" text="Este endereço está temporariamente fora do ar. Fale com o responsável pela plataforma." />
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
 }

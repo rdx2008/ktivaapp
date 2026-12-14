@@ -12,6 +12,7 @@ type Guarded<T> = ({ screen?: never } & T) | ({ screen: ReactElement } & { [K in
  */
 export async function requireTenant(): Promise<Guarded<{ tenant: PublicTenant }>> {
   const ctx: TenantContext = await getTenantContext();
+  if (ctx.tenant?.suspended) return { screen: <></> }; // o layout já mostra o aviso de suspensão
   if (ctx.tenant) return { tenant: ctx.tenant };
   if ('apiDown' in ctx) {
     return { screen: <StatusScreen title="Instabilidade" text="Não conseguimos falar com o servidor. Tente de novo em instantes." /> };

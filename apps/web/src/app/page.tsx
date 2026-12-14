@@ -13,7 +13,7 @@ const platformDomain = process.env.PLATFORM_DOMAIN ?? 'localhost';
 export default async function Home() {
   const ctx = await getTenantContext();
 
-  if (ctx.platform) return <PlatformHome />;
+  if (ctx.platform) return <PlatformHome signupOpen={ctx.signupOpen} />;
   if (!ctx.tenant) {
     if ('apiDown' in ctx) {
       return <StatusScreen title="Instabilidade" text="Não conseguimos falar com o servidor. Tente de novo em instantes." />;
@@ -22,6 +22,7 @@ export default async function Home() {
   }
 
   const tenant = ctx.tenant;
+  if (tenant.suspended) return null; // o layout já mostra o aviso de suspensão
   const [me, catalogRes] = await Promise.all([getMe(), serverApi<CatalogResponse>('/courses')]);
   const catalog: CatalogResponse = catalogRes.data ?? { continueWatching: [], courses: [] };
   const isStaff = me?.role === 'owner' || me?.role === 'admin';
@@ -66,7 +67,7 @@ export default async function Home() {
   );
 }
 
-function PlatformHome() {
+function PlatformHome({ signupOpen }: { signupOpen: boolean }) {
   return (
     <>
       <header className="topbar">
@@ -103,7 +104,16 @@ function PlatformHome() {
               ))}
             </div>
           </div>
-          <CreateTenantForm platformDomain={platformDomain} />
+          {signupOpen ? (
+            <CreateTenantForm platformDomain={platformDomain} />
+          ) : (
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>Cadastro por convite</h2>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                No momento, novas plataformas são criadas pela nossa equipe. Fale com a gente para ter a sua.
+              </p>
+            </div>
+          )}
         </div>
       </main>
     </>

@@ -25,6 +25,8 @@ export const tenants = pgTable('tenants', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   theme: jsonb('theme').$type<Record<string, unknown>>().notNull().default({}),
+  /** Preenchido quando o dono da plataforma suspende o cliente: o site sai do ar e ninguém entra. */
+  suspendedAt: timestamp('suspended_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -413,6 +415,34 @@ export const webhookEvents = pgTable(
 );
 
 export type IntegrationRow = typeof integrations.$inferSelect;
+/* ───────────────────────────── Dono da plataforma ───────────────────────────── */
+
+/** Sessões do painel do dono da plataforma (credenciais vêm das variáveis de ambiente). */
+export const platformSessions = pgTable('platform_sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Linha única (id = 1) com as configurações gerais. */
+export const platformSettings = pgTable('platform_settings', {
+  id: integer('id').primaryKey().default(1),
+  /** true = qualquer pessoa cria uma plataforma no domínio principal. */
+  signupOpen: boolean('signup_open').notNull().default(true),
+});
+
+/** Código de uso único para o suporte entrar no painel de um cliente sem saber a senha. */
+export const loginCodes = pgTable('login_codes', {
+  codeHash: text('code_hash').primaryKey(),
+  tenantId: uuid('tenant_id')
+    .notNull()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
 export type CommunityGroupRow = typeof communityGroups.$inferSelect;
 export type PostRow = typeof posts.$inferSelect;
 export type TenantRow = typeof tenants.$inferSelect;

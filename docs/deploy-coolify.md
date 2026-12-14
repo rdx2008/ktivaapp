@@ -33,6 +33,9 @@ O `docker-compose.yml` da raiz cria três serviços:
    | `PLATFORM_DOMAIN` | Seu domínio principal, sem `https://` (ex.: `engaje.me`) |
    | `POSTGRES_PASSWORD` | Uma senha forte, só com letras e números (ela entra numa URL de conexão) |
 
+   | `PLATFORM_ADMIN_EMAIL` | Seu e-mail, para entrar no painel da plataforma em `/plataforma` |
+   | `PLATFORM_ADMIN_PASSWORD` | Senha forte e exclusiva para esse painel (sem as duas, o painel fica desligado) |
+
    As demais (`POSTGRES_USER`, `POSTGRES_DB`, `PUBLIC_SCHEME`, `PUBLIC_PORT`) já têm padrão.
 4. **Domínio do serviço `web`.** No campo *Domains* do serviço `web`, informe o domínio com a porta do container:
    `https://engaje.me:3000`
@@ -87,5 +90,6 @@ Com `PUBLIC_SCHEME=http` o cookie de login deixa de ser marcado como seguro. Use
 | `defina PLATFORM_DOMAIN` / `defina POSTGRES_PASSWORD` | Variável obrigatória não preenchida |
 | Página "Plataforma não encontrada" no domínio principal | `PLATFORM_DOMAIN` diferente do domínio acessado |
 | "Instabilidade" na tela | A web não alcança a API: veja os logs do serviço `api` (banco fora do ar ou senha errada) |
+| `/plataforma` diz "Painel desligado" | Faltam `PLATFORM_ADMIN_EMAIL` e `PLATFORM_ADMIN_PASSWORD`; preencha e faça Redeploy |
 | Login volta para a tela de entrar | Acesso por `http://` em vez de `https://` |
 | Subdomínio do cliente dá erro de certificado ou 404 do proxy | O subdomínio não foi adicionado em *Domains* (modo A) ou o curinga não está configurado (modo B) |

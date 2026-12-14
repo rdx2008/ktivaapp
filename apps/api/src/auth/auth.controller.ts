@@ -1,16 +1,30 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { loginSchema, signupSchema, type LoginInput, type SignupInput } from '@plataforma/shared';
 import { config } from '../config';
 import { Ctx, CurrentAuth, type AppRequest, type AuthContext, type RequestContext } from '../common/request-context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AuthGuard, SESSION_COOKIE, TenantRequiredGuard } from './auth.guard';
+import { PlatformAdminService } from '../platform/platform-admin.service';
 import { AuthService, toPublicUser, type IssuedSession } from './auth.service';
 
 @Controller('auth')
 @UseGuards(TenantRequiredGuard)
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly platform: PlatformAdminService,
+  ) {}
+
+  /** Acesso de suporte: o dono da plataforma chega com um código de uso único e entra como dono do cliente. */
+  @Get('handoff')
+  async handoff(@Ctx() ctx: RequestContext, @Query('code') code: unknown, @Req() req: AppRequest, @Res() res: Response) {
+    const user = typeof code === 'string' && code ? await this.platform.redeemLoginCode(ctx.tenant!.id, code) : null;
+    if (!user) return res.redirect(302, '/entrar');
+    const s = await this.auth.createSession(user, req.headers['user-agent']);
+    this.respondWithSession(req, res, s);
+    return res.redirect(302, '/admin/cursos');
+  }
 
   @Post('signup')
   async signup(

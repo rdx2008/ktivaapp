@@ -13,6 +13,14 @@ import type { AppRequest } from '../common/request-context';
 import { AuthService } from './auth.service';
 
 export const SESSION_COOKIE = 'sid';
+
+/** Devolve o tenant da requisição ou recusa: inexistente = 404, suspenso = 403. */
+export function activeTenant(req: AppRequest) {
+  const tenant = req.ctx?.tenant;
+  if (!tenant) throw new NotFoundException('Plataforma não encontrada');
+  if (tenant.suspendedAt) throw new ForbiddenException('Esta plataforma está suspensa');
+  return tenant;
+}
 const ROLES_KEY = 'roles';
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
 
@@ -38,7 +46,7 @@ export function extractToken(req: AppRequest): string | undefined {
 export class TenantRequiredGuard implements CanActivate {
   canActivate(ec: ExecutionContext): boolean {
     const req = ec.switchToHttp().getRequest<AppRequest>();
-    if (!req.ctx?.tenant) throw new NotFoundException('Plataforma não encontrada');
+    activeTenant(req);
     return true;
   }
 }
@@ -50,8 +58,7 @@ export class OptionalAuthGuard implements CanActivate {
 
   async canActivate(ec: ExecutionContext): Promise<boolean> {
     const req = ec.switchToHttp().getRequest<AppRequest>();
-    const tenant = req.ctx?.tenant;
-    if (!tenant) throw new NotFoundException('Plataforma não encontrada');
+    const tenant = activeTenant(req);
     const token = extractToken(req);
     if (token) {
       const user = await this.auth.validate(token, tenant.id);
@@ -71,8 +78,7 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ec: ExecutionContext): Promise<boolean> {
     const req = ec.switchToHttp().getRequest<AppRequest>();
-    const tenant = req.ctx?.tenant;
-    if (!tenant) throw new NotFoundException('Plataforma não encontrada');
+    const tenant = activeTenant(req);
 
     const token = extractToken(req);
     if (!token) throw new UnauthorizedException('Faça login para continuar');

@@ -1213,3 +1213,57 @@ a.lesson-nav-item:hover {
     grid-column: 1 / -1;
   }
 }
+
+/* ═══════════════════════ Painel da plataforma ═══════════════════════ */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.stat {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.stat strong {
+  font-size: 1.6rem;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+.table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.table th,
+.table td {
+  padding: 10px 12px 10px 0;
+  vertical-align: top;
+}
+.table tbody tr {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cell-sub {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.row-actions .link-btn + .link-btn {
+  margin-left: 12px;
+}

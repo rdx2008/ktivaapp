@@ -19,7 +19,7 @@ interface Created {
   loginUrl: string;
 }
 
-export function CreateTenantForm({ platformDomain }: { platformDomain: string }) {
+export function CreateTenantForm({ platformDomain, onCreated }: { platformDomain: string; onCreated?: () => void }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
@@ -45,6 +45,7 @@ export function CreateTenantForm({ platformDomain }: { platformDomain: string })
     setBusy(false);
     if (!r.ok) return setError(r.message);
     setCreated(r.data);
+    onCreated?.();
   }
 
   if (created) {

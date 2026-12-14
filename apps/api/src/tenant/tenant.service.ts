@@ -26,7 +26,7 @@ export class TenantService {
   }
 
   toPublic(t: TenantRow): PublicTenant {
-    return { id: t.id, slug: t.slug, name: t.name, theme: resolveTheme(t.theme) };
+    return { id: t.id, slug: t.slug, name: t.name, theme: resolveTheme(t.theme), suspended: Boolean(t.suspendedAt) };
   }
 
   async updateTheme(t: TenantRow, patch: UpdateThemeInput): Promise<PublicTenant> {

@@ -8,6 +8,9 @@ export const config = {
   /** Usado só para montar links (ex.: após criar a plataforma). */
   publicScheme: env.PUBLIC_SCHEME ?? 'http',
   publicPort: env.PUBLIC_PORT ?? '3000',
+  /** Login do painel do dono da plataforma (/plataforma). Sem os dois, o painel fica desligado. */
+  platformAdminEmail: (env.PLATFORM_ADMIN_EMAIL ?? '').trim().toLowerCase(),
+  platformAdminPassword: env.PLATFORM_ADMIN_PASSWORD ?? '',
   sessionDays: Number(env.SESSION_DAYS ?? 30),
   // Cookie "Secure" só quando o site é servido por HTTPS; num domínio de teste em http:// o navegador o descartaria.
   cookieSecure: (env.PUBLIC_SCHEME ?? 'http') === 'https',

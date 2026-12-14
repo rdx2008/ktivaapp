@@ -98,11 +98,21 @@ npm run dev
 - **Não validado com as plataformas reais.** A assinatura da Kiwify confere com o exemplo da documentação oficial; os nomes dos campos de produto e comprador (das duas) vêm do formato conhecido e precisam ser confirmados com o botão de teste de cada plataforma.
 - Ainda não tem: confirmação de e-mail no cadastro (quem se cadastrar com o e-mail de um comprador recebe o acesso dele), cancelamento/atraso de assinatura, e-mail de boas-vindas ao comprador.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações, sempre contra uma API recém-iniciada):
+## Painel do dono da plataforma
+
+- Fica em `/plataforma`, só no domínio principal. Login pelas variáveis `PLATFORM_ADMIN_EMAIL` e `PLATFORM_ADMIN_PASSWORD` (sem as duas, o painel fica desligado). Sessão de 12 horas; 10 senhas erradas travam o login por 15 minutos.
+- Lista de clientes com dono, alunos, cursos, posts e situação.
+- **Suspender / reativar**: o site do cliente mostra "Plataforma indisponível" e a API recusa tudo dele (inclusive webhooks).
+- **Cadastro público aberto ou fechado**: fechado, só o dono da plataforma cria clientes (botão "+ Novo cliente").
+- **Entrar como dono**: gera um link de uso único (60 s) que abre o painel do cliente, para suporte.
+- Rotas: `/platform/admin/…` e `GET /auth/handoff`. Migração `0005_platform_admin`.
+- Ainda não tem: vários administradores, registro de quem fez o quê, planos, cobrança e limites por cliente, excluir cliente.
+
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações + 42 do painel da plataforma, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
-$env:DATABASE_URL='pglite://memory'; $env:PORT='4100'; node dist/main.js
+$env:DATABASE_URL='pglite://memory'; $env:PORT='4100'; $env:PLATFORM_ADMIN_EMAIL='dono@plataforma.test'; $env:PLATFORM_ADMIN_PASSWORD='senha-do-dono-123'; node dist/main.js
 # terminal 2, na raiz
 npm run test:e2e -w @plataforma/api
 ```

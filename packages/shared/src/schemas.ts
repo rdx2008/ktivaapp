@@ -49,8 +49,10 @@ export interface PublicTenant {
   slug: string;
   name: string;
   theme: import('./theme').Theme;
+  /** Cliente suspenso pelo dono da plataforma: a web mostra um aviso no lugar do site. */
+  suspended: boolean;
 }
 
 export type TenantContextResponse =
-  | { platform: true; tenant: null }
+  | { platform: true; tenant: null; /** false = cadastro de novas plataformas fechado. */ signupOpen: boolean }
   | { platform: false; tenant: PublicTenant };

@@ -94,7 +94,7 @@ export class WebhooksController {
     @Headers('x-hotmart-hottok') hottok?: string,
     @Query('signature') signature?: string,
   ) {
-    if (!ctx.tenant) throw new NotFoundException('Webhook não encontrado');
+    if (!ctx.tenant || ctx.tenant.suspendedAt) throw new NotFoundException('Webhook não encontrado');
     const out = await this.integrations.receive(ctx.tenant.id, provider, key, {
       body: req.body,
       rawBody: req.rawBody,
