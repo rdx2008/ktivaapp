@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { CatalogResponse } from '@plataforma/shared';
+import type { CatalogResponse, CourseDetail, GamificationSummary, LeaderboardResponse } from '@plataforma/shared';
 import { CreateTenantForm } from '@/components/CreateTenantForm';
 import { EngajeLogo } from '@/components/EngajeLogo';
 import { Showcase } from '@/components/courses/Showcase';
+import { Trail } from '@/components/courses/Trail';
 import { StatusScreen } from '@/components/StatusScreen';
 import { TenantHeader } from '@/components/TenantHeader';
 import { getMe, getTenantContext, serverApi } from '@/lib/server-api';
 
 const platformDomain = process.env.PLATFORM_DOMAIN ?? 'localhost';
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ curso?: string }> }) {
   const ctx = await getTenantContext();
 
   if (ctx.platform) return <PlatformHome signupOpen={ctx.signupOpen} />;
@@ -26,6 +27,34 @@ export default async function Home() {
   const [me, catalogRes] = await Promise.all([getMe(), serverApi<CatalogResponse>('/courses')]);
   const catalog: CatalogResponse = catalogRes.data ?? { continueWatching: [], courses: [] };
   const isStaff = me?.role === 'owner' || me?.role === 'admin';
+
+  // Quem já tem algum curso abre direto na trilha: o caminho do curso e a próxima aula.
+  const mine = me ? catalog.courses.filter((c) => c.hasAccess && c.lessonCount > 0) : [];
+  if (me && mine.length > 0) {
+    const wanted = (await searchParams).curso;
+    const courseId = mine.find((c) => c.id === wanted)?.id ?? mine.find((c) => c.id === catalog.continueWatching[0]?.course.id)?.id ?? mine[0].id;
+    const [courseRes, summaryRes, boardRes] = await Promise.all([
+      serverApi<{ course: CourseDetail }>(`/courses/${courseId}`),
+      serverApi<GamificationSummary>('/gamification/me'),
+      serverApi<LeaderboardResponse>('/gamification/leaderboard'),
+    ]);
+    const course = courseRes.data?.course;
+    if (course) {
+      const next = course.modules.flatMap((m) => m.lessons).find((l) => !l.completed && !l.locked);
+      return (
+        <>
+          <TenantHeader tenant={tenant} me={me} />
+          <main className="container wide">
+            <header className="page-head">
+              <h1 className="page-title">{next ? `Seu próximo passo, ${me.name.split(' ')[0]}` : `Trilha concluída, ${me.name.split(' ')[0]}`}</h1>
+              <p className="muted">{next ? course.title : 'Escolha outro curso para continuar.'}</p>
+            </header>
+            <Trail course={course} mine={mine} summary={summaryRes.data} board={boardRes.data} />
+          </main>
+        </>
+      );
+    }
+  }
 
   return (
     <>

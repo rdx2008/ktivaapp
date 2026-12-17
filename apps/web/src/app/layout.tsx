@@ -38,6 +38,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="pt-BR">
       <head>
+        {ctx.tenant && (
+          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" />
+        )}
         {fontUrl && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,7 +49,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </>
         )}
       </head>
-      <body style={themeToCssVars(theme) as CSSProperties}>
+      <body
+        style={{ ...themeToCssVars(theme), ...(ctx.tenant ? { '--font-display': "'Bricolage Grotesque', var(--font-family)" } : {}) } as CSSProperties}
+      >
         {/* Cliente suspenso pelo dono da plataforma: nenhuma página dele abre. */}
         {ctx.tenant?.suspended ? (
           <StatusScreen title="Plataforma indisponível" text="Este endereço está temporariamente fora do ar. Fale com o responsável pela plataforma." />

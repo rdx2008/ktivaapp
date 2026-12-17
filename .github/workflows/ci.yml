@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build (shared, db, api, web)
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testes ponta a ponta da API
+        working-directory: apps/api
+        env:
+          DATABASE_URL: pglite://memory
+          PORT: 4100
+          PLATFORM_ADMIN_EMAIL: dono@plataforma.test
+          PLATFORM_ADMIN_PASSWORD: senha-do-dono-123
+        run: |
+          node dist/main.js > api.log 2>&1 &
+          npm run test:e2e || (echo '--- log da API ---' && cat api.log && exit 1)

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta 2: a trilha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e9e7e2;color:#1d1b22;font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ───── barra da proposta (não faz parte do produto) ───── */
+.proposal{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #d6d3cc;padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.proposal h1{font:700 16px/1.2 "Bricolage Grotesque",sans-serif;margin:0 auto 0 0}
+.seg{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.seg span{color:#6b6873;font-size:13px;margin-right:4px}
+.seg button{border:1px solid #cfccc4;background:#fff;border-radius:999px;padding:5px 12px;font-size:13px}
+.seg button[aria-pressed=true]{background:#1d1b22;border-color:#1d1b22;color:#fff}
+.seg button:focus-visible,.app button:focus-visible,.app a:focus-visible{outline:2px solid #1d6fe0;outline-offset:2px}
+.stage{padding:28px 20px 60px;display:grid;justify-items:center;gap:14px}
+.note{max-width:1180px;width:100%;color:#55525c;font-size:14px;margin:0}
+
+/* ───── temas: três clientes de exemplo (as cores são dados do cliente) ───── */
+.app{--bg:#15131c;--surface:#1f1c29;--raised:#2b2738;--text:#f4f1ec;--muted:#a59fb6;--primary:#8b6cff;--on-primary:#fff;--line:rgb(255 255 255/.09)}
+.app[data-theme=foco]{--bg:#f2f5f1;--surface:#fff;--raised:#e6ebe4;--text:#15201a;--muted:#5d6b62;--primary:#0e7a4f;--on-primary:#fff;--line:rgb(20 40 30/.12)}
+.app[data-theme=clube]{--bg:#1a1511;--surface:#251f19;--raised:#342b22;--text:#f7efe5;--muted:#b5a795;--primary:#f2b33d;--on-primary:#1a1511;--line:rgb(255 240 220/.1)}
+
+/* ───── moldura do app ───── */
+.app{container-type:inline-size;width:100%;max-width:1180px;min-height:780px;background:var(--bg);color:var(--text);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgb(40 30 20/.22);display:grid;grid-template-columns:92px minmax(0,1fr);position:relative}
+.app.phone{max-width:390px;min-height:800px;grid-template-columns:minmax(0,1fr)}
+.app h2,.app h3,.app h4,.app p{margin:0}
+.app h2,.app h3,.app .display{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.app a{color:inherit;text-decoration:none}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+.rail{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px}
+.mark{width:44px;height:44px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font:800 20px "Bricolage Grotesque",sans-serif;margin-bottom:18px}
+.rail button{background:none;border:0;width:76px;padding:9px 0 7px;border-radius:12px;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--muted)}
+.rail button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail button[aria-current=page]{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--text)}
+.rail button[aria-current=page] svg{stroke:var(--primary)}
+.rail .spacer{flex:1}
+.me{position:relative;width:52px;height:52px;display:grid;place-items:center}
+.me svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.me b{width:38px;height:38px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:13px}
+.me i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;font-weight:600;background:var(--primary);color:var(--on-primary);border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;border:2px solid var(--surface)}
+
+.view{display:none;padding:28px 36px 44px;min-width:0}
+.view.on{display:block}
+.head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.head h2{font-size:30px}
+.btn{background:var(--primary);color:var(--on-primary);border:0;border-radius:10px;padding:10px 18px;font-weight:600}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--muted)}
+.chip.on{background:color-mix(in srgb,var(--primary) 20%,transparent);color:var(--text)}
+.bar{height:5px;border-radius:99px;background:color-mix(in srgb,var(--text) 14%,transparent);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--primary);border-radius:inherit}
+.av{width:36px;height:36px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:12.5px;font-weight:600;flex:none}
+.av.p{background:var(--primary);color:var(--on-primary)}
+.panel{background:var(--surface);border-radius:18px;padding:20px}
+.panel h4{font:700 16px "Bricolage Grotesque",sans-serif;margin-bottom:12px}
+.pts{font-weight:600;color:var(--primary);white-space:nowrap}
+
+/* ───── TRILHA ───── */
+.journey{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:34px;align-items:start}
+.coursepick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.coursepick button{border:1px solid var(--line);background:none;border-radius:999px;padding:7px 14px;font-size:14px;color:var(--muted)}
+.coursepick button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.trail{position:relative;padding:6px 0 10px}
+.trail svg.line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.trail svg.line path{fill:none;stroke-linecap:round;stroke-width:10}
+.trail svg.line .all{stroke:color-mix(in srgb,var(--text) 13%,transparent)}
+.trail svg.line .done{stroke:var(--primary)}
+.app .stage-name{position:relative;font:700 13.5px "Bricolage Grotesque",sans-serif;color:var(--muted);margin:22px 0 8px 216px}
+.app .stage-name.first{margin-top:0}
+.node{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;min-height:86px}
+.node .slot{display:flex;justify-content:center}
+.pin{position:relative;z-index:1;width:54px;height:54px;border-radius:50%;background:var(--bg);border:4px solid color-mix(in srgb,var(--text) 22%,var(--bg));display:grid;place-items:center;font:700 17px "Bricolage Grotesque",sans-serif;color:var(--muted);transform:translateX(calc(var(--o,0) * 1px))}
+.node.done .pin{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.node.now .pin{width:78px;height:78px;border-color:var(--primary);color:var(--text);font-size:24px;box-shadow:0 0 0 9px color-mix(in srgb,var(--primary) 22%,transparent)}
+.node.mile .pin{border-radius:14px;transform:translateX(calc(var(--o,0) * 1px)) rotate(45deg);width:44px;height:44px}
+.node.mile .pin span{transform:rotate(-45deg)}
+.node.live .pin{border-radius:14px;border-style:dashed;font-size:11px;width:60px}
+.node.end .pin{width:64px;height:64px;border-radius:18px;font-size:14px}
+.node .txt b{display:block}
+.node.done .txt{color:var(--muted)}
+.nowcard{background:var(--surface);border-radius:18px;padding:18px 20px;display:grid;gap:10px;box-shadow:inset 4px 0 0 var(--primary)}
+.nowcard h3{font-size:22px}
+.nowcard .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stack{display:flex}
+.stack .av{width:28px;height:28px;font-size:10.5px;border:2px solid var(--surface);margin-left:-8px}
+.stack .av:first-child{margin-left:0}
+.today{display:grid;gap:16px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 10px}
+.week div{display:grid;justify-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+.week i{width:100%;aspect-ratio:1;border-radius:10px;background:var(--raised);display:grid;place-items:center;font-style:normal;font-weight:700;color:transparent}
+.week .hit i{background:var(--primary);color:var(--on-primary)}
+.week .today-d i{background:none;box-shadow:inset 0 0 0 2px var(--primary)}
+.mission{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}
+.mission+.mission{border-top:1px solid var(--line)}
+.check{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:transparent}
+.mission.ok .check{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.mission.ok span:nth-child(2){text-decoration:line-through;color:var(--muted)}
+.duel{display:grid;gap:8px}
+.duel .lane{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;height:auto}
+.duel .av{width:28px;height:28px;font-size:10.5px}
+
+/* ───── AULA ───── */
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
+.player{aspect-ratio:16/9;background:#000;border-radius:18px 18px 0 0;display:grid;place-items:center;position:relative;overflow:hidden}
+.player::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,color-mix(in srgb,var(--primary) 50%,#000),#000 70%)}
+.player .play{position:relative;width:74px;height:74px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.player .play::after{content:"";border:13px solid transparent;border-left:21px solid #111;border-right-width:0;margin-left:6px}
+.scrub{background:var(--surface);border-radius:0 0 18px 18px;padding:30px 22px 14px}
+.scrub .track{height:6px;border-radius:99px;background:color-mix(in srgb,var(--text) 14%,transparent);position:relative}
+.scrub .track b{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--primary);border-radius:inherit}
+.scrub .m{position:absolute;top:-30px;margin-left:-13px;width:26px;height:26px;border-radius:50% 50% 50% 4px;rotate:-45deg;background:var(--raised);display:grid;place-items:center}
+.scrub .m span{rotate:45deg;font-size:9.5px;font-weight:700}
+.scrub .m.q{background:var(--primary);color:var(--on-primary)}
+.scrub .m.mine{background:var(--text);color:var(--bg)}
+.scrub .times{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:10px}
+.lesson h2{font-size:27px;margin:22px 0 6px}
+.moments{margin-top:20px;display:grid;gap:2px}
+.moment{display:grid;grid-template-columns:54px 32px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:12px}
+.moment .t{font-weight:600;color:var(--primary);font-variant-numeric:tabular-nums}
+.moment .av{width:32px;height:32px;font-size:11px}
+.addm{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:14px;padding:10px 14px;margin-top:14px;color:var(--muted);flex-wrap:wrap}
+.addm span{flex:1;min-width:160px}
+.side h4{font:700 15px "Bricolage Grotesque",sans-serif;margin:0 0 12px}
+.mini{position:relative;display:grid}
+.mini::before{content:"";position:absolute;left:12px;top:20px;bottom:20px;width:4px;border-radius:9px;background:color-mix(in srgb,var(--text) 13%,transparent)}
+.mini a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;font-size:14px;position:relative}
+.mini .d{width:28px;height:28px;border-radius:50%;background:var(--bg);border:3px solid color-mix(in srgb,var(--text) 22%,var(--bg));display:grid;place-items:center;font-size:11px;font-weight:700}
+.mini .ok .d{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.mini .cur .d{border-color:var(--primary);box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 22%,transparent)}
+.mini .cur{font-weight:600}
+
+/* ───── COMUNIDADE ───── */
+.community{display:grid;grid-template-columns:minmax(0,640px) 280px;gap:34px;align-items:start}
+.compose{background:var(--surface);border-radius:18px;padding:16px;margin-bottom:22px;display:grid;gap:12px}
+.compose .ask{color:var(--muted);padding:4px 2px}
+.kinds{display:flex;gap:8px;flex-wrap:wrap}
+.kinds button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;font-size:13.5px}
+.kinds button.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.who{display:flex;gap:10px;align-items:center;font-size:14px;flex-wrap:wrap}
+.who .av{width:32px;height:32px;font-size:11px}
+.reacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reacts span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--muted)}
+.reacts span.mine{border-color:var(--primary);color:var(--text)}
+.win{background:var(--primary);color:var(--on-primary);border-radius:22px;padding:22px 24px;margin-bottom:16px}
+.win .display{font-size:clamp(24px,3.4cqw,34px);margin:14px 0 4px;line-height:1.12}
+.win .chip{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:inherit}
+.win .reacts span{border-color:color-mix(in srgb,var(--on-primary) 35%,transparent);color:inherit}
+.win .av{background:var(--on-primary);color:var(--primary)}
+.ask-card,.tip{background:var(--surface);border-radius:22px;padding:20px 22px;margin-bottom:16px}
+.ask-card h3{font-size:20px;margin:12px 0 10px;line-height:1.2}
+.best{background:var(--bg);border-radius:14px;padding:12px 14px;display:grid;gap:4px;font-size:14.5px}
+.tip ol{margin:10px 0 0;padding-left:20px}
+.helpers .h{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0}
+
+/* ───── LIGA ───── */
+.league-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.race{background:var(--surface);border-radius:22px;padding:22px 34px 14px 22px;margin-top:16px}
+.lane{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:22px;align-items:center;height:50px}
+.lane .name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .road{position:relative;height:6px;border-radius:9px;background:color-mix(in srgb,var(--text) 10%,transparent)}
+.lane .road b{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:color-mix(in srgb,var(--text) 30%,transparent)}
+.lane .road .av{position:absolute;top:50%;translate:-50% -50%;width:34px;height:34px;font-size:11px;border:3px solid var(--surface)}
+.lane.you .road b{background:var(--primary)}
+.lane.you .name{font-weight:700}
+.lane b.p{text-align:right;font-variant-numeric:tabular-nums}
+.zone{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin:6px 0}
+.zone::before,.zone::after{content:"";flex:1;border-top:2px dashed var(--line)}
+.nexts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
+
+/* ───── PAINEL ───── */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.tabs button{background:none;border:0;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--text);font-weight:600;border-color:var(--primary)}
+.pulse{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.drop{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;align-items:end;height:190px;margin-top:30px}
+.drop div{background:color-mix(in srgb,var(--primary) 55%,var(--surface));border-radius:6px 6px 2px 2px;position:relative;min-height:6px}
+.drop div.cliff{background:var(--text)}
+.drop div.cliff::after{content:attr(data-l);position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50%;white-space:nowrap;font-size:12px;font-weight:700}
+.axis{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
+.insight{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:16px;font-size:14.5px}
+.cold .c{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}
+.cold .c+.c{border-top:1px solid var(--line)}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:10px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--primary)}
+
+/* ───── celular ───── */
+@container (max-width:720px){
+  .rail{position:absolute;left:0;right:0;bottom:0;flex-direction:row;justify-content:space-around;padding:6px 4px;border-right:0;border-top:1px solid var(--line);z-index:2}
+  .rail .mark,.rail .spacer,.rail .admin{display:none}
+  .rail button{width:auto;flex:1}
+  .me{width:44px;height:44px}.me b{width:32px;height:32px}
+  .view{padding:20px 16px 96px;grid-column:1/-1}
+  .head h2{font-size:25px}
+  .journey,.lesson,.community,.pulse{grid-template-columns:1fr}
+  .today{order:-1}
+  .node{grid-template-columns:112px minmax(0,1fr);gap:10px}
+  .pin{transform:translateX(calc(var(--o,0) * .45px))}
+  .node.mile .pin{transform:translateX(calc(var(--o,0) * .45px)) rotate(45deg)}
+  .app .stage-name{margin-left:122px}
+  .lane{grid-template-columns:70px minmax(0,1fr) 36px;gap:16px}
+  .race{padding-right:20px}
+  .nowcard h3{font-size:19px}
+}
+</style>
+</head>
+<body>
+<div class="proposal">
+  <h1>Proposta 2: a trilha</h1>
+  <div class="seg" id="screens"><span>Tela</span>
+    <button data-s="inicio" aria-pressed="true">Trilha</button>
+    <button data-s="aula" aria-pressed="false">Aula</button>
+    <button data-s="comunidade" aria-pressed="false">Comunidade</button>
+    <button data-s="ranking" aria-pressed="false">Liga</button>
+    <button data-s="painel" aria-pressed="false">Painel</button>
+  </div>
+  <div class="seg" id="themes"><span>Cliente de exemplo</span>
+    <button data-t="elite" aria-pressed="true">Mentoria Elite</button>
+    <button data-t="foco" aria-pressed="false">Escola Foco</button>
+    <button data-t="clube" aria-pressed="false">Clube do Fechamento</button>
+  </div>
+  <div class="seg" id="sizes"><span>Tamanho</span>
+    <button data-z="" aria-pressed="true">Computador</button>
+    <button data-z="phone" aria-pressed="false">Celular</button>
+  </div>
+</div>
+<div class="stage">
+<p class="note">Segunda proposta, mais ousada: em vez de uma vitrine de cursos, o aluno vê um caminho e o próximo passo. Várias ideias aqui pedem recursos novos no sistema. Nada está ligado ao sistema ainda.</p>
+
+<div class="app" id="app" data-theme="elite">
+  <nav class="rail" aria-label="Principal">
+    <div class="mark" id="mark">M</div>
+    <button data-s="inicio" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 20c0-5 12-3 12-8S6 9 6 4"/><circle cx="6" cy="4" r="1.6"/><circle cx="6" cy="20" r="1.6"/></svg>Trilha</button>
+    <button data-s="aula"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Aula</button>
+    <button data-s="comunidade"><svg viewBox="0 0 24 24"><path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg>Comunidade</button>
+    <button data-s="ranking"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>Liga</button>
+    <button data-s="painel" class="admin"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>Painel</button>
+    <div class="spacer"></div>
+    <div class="me" title="Nível 3: 68% para o próximo">
+      <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="26" cy="26" r="23" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-dasharray="98 145"/></svg>
+      <b>AR</b><i>3</i>
+    </div>
+  </nav>
+
+  <!-- TRILHA -->
+  <section class="view on" data-view="inicio">
+    <div class="head"><div><h2>Seu próximo passo, Ana</h2><p class="muted">Uma aula de 18 minutos e você fecha o dia.</p></div></div>
+    <div class="journey">
+      <div>
+        <div class="coursepick"><button class="on">Vendas do zero ao fechamento</button><button>Tráfego pago na prática</button><button>Oratória para lives</button></div>
+        <div class="trail" id="trail">
+          <svg class="line" aria-hidden="true"><path class="all"/><path class="done"/></svg>
+          <p class="stage-name first">Módulo 1, a primeira conversa</p>
+          <div class="node done" style="--o:-40"><div class="slot"><span class="pin">✓</span></div><div class="txt"><b>Por que vender é ajudar</b><span class="small">8 min</span></div></div>
+          <div class="node done" style="--o:10"><div class="slot"><span class="pin">✓</span></div><div class="txt"><b>O cliente ideal</b><span class="small">12 min</span></div></div>
+          <div class="node done" style="--o:50"><div class="slot"><span class="pin">✓</span></div><div class="txt"><b>Roteiro da primeira conversa</b><span class="small">15 min</span></div></div>
+          <div class="node mile done" style="--o:30"><div class="slot"><span class="pin"><span>★</span></span></div><div class="txt"><b>Conquista: Primeiro passo</b><span class="small">Você ganhou 30 pontos aqui</span></div></div>
+          <p class="stage-name">Módulo 2, objeções</p>
+          <div class="node done" style="--o:-20"><div class="slot"><span class="pin">✓</span></div><div class="txt"><b>Por que o cliente trava</b><span class="small">9 min</span></div></div>
+          <div class="node now" style="--o:-50"><div class="slot"><span class="pin">5</span></div>
+            <div class="nowcard"><span class="chip on" style="justify-self:start">Você está aqui</span><h3>Como contornar "está caro"</h3>
+              <div class="row"><div class="stack"><span class="av p">JM</span><span class="av">RC</span><span class="av">LS</span></div><span class="small muted">3 colegas nesta aula agora</span></div>
+              <div class="row"><button class="btn">Continuar, faltam 12 min</button><span class="pts">+10 pontos</span></div></div></div>
+          <div class="node" style="--o:-10"><div class="slot"><span class="pin">6</span></div><div class="txt"><b>"Preciso pensar"</b><span class="small muted">11 min</span></div></div>
+          <div class="node" style="--o:40"><div class="slot"><span class="pin">7</span></div><div class="txt"><b>"Vou falar com meu sócio"</b><span class="small muted">12 min</span></div></div>
+          <div class="node live" style="--o:55"><div class="slot"><span class="pin">ao vivo</span></div><div class="txt"><b>Encontro ao vivo: seu caso real de objeção</b><span class="small muted">Quinta, 20h. 14 confirmados</span></div></div>
+          <p class="stage-name">Módulo 3, fechamento</p>
+          <div class="node" style="--o:20"><div class="slot"><span class="pin">8</span></div><div class="txt"><b>O pedido direto</b><span class="small muted">8 min</span></div></div>
+          <div class="node" style="--o:-30"><div class="slot"><span class="pin">9</span></div><div class="txt"><b>Proposta em uma página</b><span class="small muted">16 min</span></div></div>
+          <div class="node end" style="--o:-45"><div class="slot"><span class="pin">fim</span></div><div class="txt"><b>Certificado e 50 pontos</b><span class="small muted">Faltam 5 aulas</span></div></div>
+        </div>
+      </div>
+      <aside class="today">
+        <div class="panel"><h4>5 dias seguidos</h4>
+          <div class="week"><div class="hit"><i>✓</i>seg</div><div class="hit"><i>✓</i>ter</div><div class="hit"><i>✓</i>qua</div><div class="hit"><i>✓</i>qui</div><div class="hit"><i>✓</i>sex</div><div class="today-d"><i>·</i>hoje</div><div><i>·</i>dom</div></div>
+          <p class="small muted">Assista uma aula hoje para não perder a sequência.</p></div>
+        <div class="panel"><h4>Missão de hoje</h4>
+          <div class="mission ok"><span class="check">✓</span><span>Entrar na plataforma</span><span class="pts">+1</span></div>
+          <div class="mission"><span class="check">✓</span><span>Concluir uma aula</span><span class="pts">+10</span></div>
+          <div class="mission"><span class="check">✓</span><span>Responder a dúvida de um colega</span><span class="pts">+5</span></div></div>
+        <div class="panel"><h4>Faltam 62 pontos para passar a Lívia</h4>
+          <div class="duel">
+            <div class="lane"><span class="av">LS</span><div class="bar"><span style="width:86%;background:color-mix(in srgb,var(--text) 40%,transparent)"></span></div><b>266</b></div>
+            <div class="lane"><span class="av p">AR</span><div class="bar"><span style="width:66%"></span></div><b>204</b></div>
+          </div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- AULA -->
+  <section class="view" data-view="aula">
+    <div class="lesson">
+      <div>
+        <div class="player"><span class="play" aria-hidden="true"></span></div>
+        <div class="scrub"><div class="track"><b></b>
+          <span class="m" style="left:12%"><span>JM</span></span><span class="m q" style="left:23%"><span>?</span></span><span class="m mine" style="left:38%"><span>eu</span></span><span class="m" style="left:52%"><span>RC</span></span><span class="m q" style="left:67%"><span>?</span></span><span class="m" style="left:81%"><span>LS</span></span></div>
+          <div class="times"><span>06:50</span><span>6 momentos marcados pela turma</span><span>18:00</span></div></div>
+        <h2>Como contornar "está caro"</h2>
+        <p class="muted">Vendas do zero ao fechamento, módulo 2.</p>
+        <div class="moments">
+          <div class="moment"><span class="t">02:10</span><span class="av p">JM</span><div><b>Júlia Mendes</b><div>Essa pergunta é ouro: "caro comparado a quê?"</div></div></div>
+          <div class="moment"><span class="t">04:12</span><span class="av">RC</span><div><b>Rafael Costa</b> <span class="chip on">Dúvida, 2 respostas</span><div>E quando o cliente realmente não tem o dinheiro?</div></div></div>
+          <div class="moment"><span class="t">06:50</span><span class="av" style="background:var(--text);color:var(--bg)">AR</span><div><b>Sua anotação</b> <span class="chip">só você vê</span><div>Usar o roteiro das três perguntas na reunião de sexta.</div></div></div>
+        </div>
+        <div class="addm"><span>Marcar este momento do vídeo</span><button class="btn ghost sm">Anotação</button><button class="btn sm">Dúvida</button></div>
+      </div>
+      <aside class="side"><h4>Módulo 2, objeções</h4>
+        <div class="mini">
+          <a class="ok" href="#"><span class="d">✓</span>Por que o cliente trava<span class="muted small">9 min</span></a>
+          <a class="cur" href="#"><span class="d">5</span>Como contornar "está caro"<span class="muted small">18 min</span></a>
+          <a href="#"><span class="d">6</span>"Preciso pensar"<span class="muted small">11 min</span></a>
+          <a href="#"><span class="d">7</span>"Vou falar com meu sócio"<span class="muted small">12 min</span></a>
+        </div>
+        <div class="panel" style="margin-top:22px"><h4>Ao terminar esta aula</h4><p class="small muted">+10 pontos, e você mantém os 5 dias seguidos.</p><button class="btn" style="margin-top:12px;width:100%">Marcar como concluída</button></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- COMUNIDADE -->
+  <section class="view" data-view="comunidade">
+    <div class="head"><h2>Comunidade</h2></div>
+    <div class="community">
+      <div>
+        <div class="compose"><div class="kinds"><button class="on">Vitória</button><button>Dúvida</button><button>Dica</button></div><div class="ask">O que você conquistou esta semana?</div></div>
+        <article class="win"><div class="who"><span class="av">JM</span><b>Júlia Mendes</b><span class="chip">Vitória</span><span class="small">há 2 horas</span></div>
+          <p class="display">Fechei meu primeiro contrato de R$ 3 mil com o roteiro da aula 3.</p>
+          <div class="reacts"><span>Aplausos 24</span><span>Me inspirou 9</span><span>7 comentários</span></div></article>
+        <article class="ask-card"><div class="who"><span class="av">RC</span><b>Rafael Costa</b><span class="chip on">Dúvida resolvida</span><span class="small muted">há 5 horas, na aula 5 aos 04:12</span></div>
+          <h3>E quando o cliente realmente não tem o dinheiro?</h3>
+          <div class="best"><span class="small muted">Melhor resposta, escolhida pelo Rafael</span><span><b>Lívia Santos:</b> aí não é objeção, é qualificação. Volte uma etapa e pergunte o orçamento antes de apresentar.</span></div>
+          <div class="reacts"><span class="mine">Me ajudou 12</span><span>3 respostas</span></div></article>
+        <article class="tip"><div class="who"><span class="av">PM</span><b>Pedro Moraes</b><span class="chip">Dica</span><span class="small muted">ontem</span></div>
+          <ol><li>Mande a proposta em até 2 horas depois da reunião.</li><li>Uma página só, com o problema nas palavras do cliente.</li><li>Marque o retorno antes de desligar.</li></ol>
+          <div class="reacts"><span>Salvar 18</span><span>Me ajudou 7</span></div></article>
+      </div>
+      <aside class="panel helpers"><h4>Quem mais ajudou esta semana</h4>
+        <div class="h"><span class="av p">LS</span><div><b>Lívia Santos</b><div class="small muted">9 respostas marcadas como "me ajudou"</div></div></div>
+        <div class="h"><span class="av">PM</span><div><b>Pedro Moraes</b><div class="small muted">5 respostas</div></div></div>
+        <div class="h"><span class="av">CT</span><div><b>Camila Torres</b><div class="small muted">4 respostas</div></div></div>
+        <p class="small muted" style="margin-top:10px">Há 2 dúvidas sem resposta. Responder vale 5 pontos.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- LIGA -->
+  <section class="view" data-view="ranking">
+    <div class="league-head"><div><h2 style="font-size:30px">Liga Prata, semana 3</h2><p class="muted">Os 3 primeiros sobem para a Liga Ouro. Termina domingo às 23h59.</p></div><span class="chip on">Faltam 2 dias</span></div>
+    <div class="race">
+      <div class="lane"><span class="name">1º Júlia Mendes</span><div class="road"><b style="width:100%"></b><span class="av" style="left:100%">JM</span></div><b class="p">412</b></div>
+      <div class="lane"><span class="name">2º Rafael Costa</span><div class="road"><b style="width:77%"></b><span class="av" style="left:77%">RC</span></div><b class="p">318</b></div>
+      <div class="lane"><span class="name">3º Lívia Santos</span><div class="road"><b style="width:65%"></b><span class="av" style="left:65%">LS</span></div><b class="p">266</b></div>
+      <div class="zone">acima desta linha, sobe de liga</div>
+      <div class="lane you"><span class="name">4º Você</span><div class="road"><b style="width:50%"></b><span class="av p" style="left:50%">AR</span></div><b class="p">204</b></div>
+      <div class="lane"><span class="name">5º Pedro Moraes</span><div class="road"><b style="width:45%"></b><span class="av" style="left:45%">PM</span></div><b class="p">187</b></div>
+      <div class="lane"><span class="name">6º Camila Torres</span><div class="road"><b style="width:29%"></b><span class="av" style="left:29%">CT</span></div><b class="p">120</b></div>
+    </div>
+    <div class="nexts">
+      <div class="panel"><h4>Como passar a Lívia até domingo</h4><div class="mission"><span class="check">✓</span><span>Concluir 5 aulas</span><span class="pts">+50</span></div><div class="mission"><span class="check">✓</span><span>Responder 3 dúvidas</span><span class="pts">+15</span></div></div>
+      <div class="panel"><h4>Suas conquistas</h4><p>3 de 10 liberadas. A próxima é <b>Voz ativa</b>: faltam 7 posts.</p><div class="bar" style="margin-top:12px"><span style="width:30%"></span></div></div>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section class="view" data-view="painel">
+    <div class="head"><h2>Painel</h2><button class="btn">Novo curso</button></div>
+    <div class="tabs"><button class="on">Visão geral</button><button>Cursos</button><button>Turmas</button><button>Comunidade</button><button>Integrações</button><button>Marca</button></div>
+    <div class="pulse">
+      <div class="panel"><h4>Onde os alunos param em Vendas do zero ao fechamento</h4><p class="small muted">Quantos alunos concluíram cada aula, de 86 matriculados.</p>
+        <div class="drop"><div style="height:100%"></div><div style="height:94%"></div><div style="height:90%"></div><div style="height:84%"></div><div style="height:80%"></div><div class="cliff" data-l="cai 38% aqui" style="height:50%"></div><div style="height:46%"></div><div style="height:43%"></div><div style="height:40%"></div><div style="height:36%"></div><div style="height:33%"></div><div style="height:31%"></div><div style="height:30%"></div></div>
+        <div class="axis"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span></div>
+        <div class="insight">A aula 6, "Preciso pensar", perde 26 alunos. Ela tem 31 minutos; as outras têm em média 12. <b>Vale dividir em duas.</b></div></div>
+      <div style="display:grid;gap:20px">
+        <div class="panel cold"><h4>Alunos esfriando</h4>
+          <div class="c"><span class="av">BN</span><div><b>Bruno Nunes</b><div class="small muted">9 dias sem entrar, parou na aula 6</div></div><button class="btn ghost sm">Chamar</button></div>
+          <div class="c"><span class="av">TA</span><div><b>Tati Alves</b><div class="small muted">8 dias sem entrar, parou na aula 2</div></div><button class="btn ghost sm">Chamar</button></div>
+          <div class="c"><span class="av">GF</span><div><b>Gui Ferraz</b><div class="small muted">7 dias sem entrar, nunca postou</div></div><button class="btn ghost sm">Chamar</button></div></div>
+        <div class="panel"><h4>Atividade nas últimas 12 semanas</h4><div class="heat" id="heat"></div><p class="small muted" style="margin-top:10px">Quinta à noite é o pico: bom horário para o encontro ao vivo.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const names = { elite: 'Mentoria Elite', foco: 'Escola Foco', clube: 'Clube do Fechamento' };
+const press = (g, btn) => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+
+// A linha liga o centro de cada parada com curvas suaves; o trecho já percorrido ganha a cor do cliente.
+function drawTrail() {
+  const trail = document.getElementById('trail');
+  if (!trail.offsetParent) return;
+  const box = trail.getBoundingClientRect();
+  const pts = [...trail.querySelectorAll('.pin')].map(p => { const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, now: p.closest('.node').classList.contains('now') }; });
+  const d = list => list.map((p, i) => { if (!i) return 'M' + p.x + ' ' + p.y; const q = list[i - 1], m = (q.y + p.y) / 2; return 'C' + q.x + ' ' + m + ' ' + p.x + ' ' + m + ' ' + p.x + ' ' + p.y; }).join(' ');
+  const cut = pts.findIndex(p => p.now);
+  trail.querySelector('.all').setAttribute('d', d(pts));
+  trail.querySelector('.done').setAttribute('d', d(pts.slice(0, cut + 1)));
+}
+function show(s) {
+  app.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === s));
+  app.querySelectorAll('.rail button').forEach(b => b.dataset.s === s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('#screens button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  drawTrail();
+}
+document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => show(b.dataset.s)));
+document.querySelectorAll('#themes button').forEach(b => b.addEventListener('click', () => { app.dataset.theme = b.dataset.t; press(b.parentElement, b); document.getElementById('mark').textContent = names[b.dataset.t][0]; }));
+document.querySelectorAll('#sizes button').forEach(b => b.addEventListener('click', () => { app.classList.toggle('phone', b.dataset.z === 'phone'); press(b.parentElement, b); drawTrail(); }));
+const heat = document.getElementById('heat');
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 84; i++) { const c = document.createElement('i'); const peak = i % 14 === 10 || i % 14 === 11; c.style.opacity = (peak ? .65 + rnd() * .35 : .08 + rnd() * .45).toFixed(2); heat.appendChild(c); }
+addEventListener('resize', drawTrail); addEventListener('load', drawTrail);
+if (document.fonts) document.fonts.ready.then(drawTrail);
+drawTrail();
+</script>
+</body>
+</html>

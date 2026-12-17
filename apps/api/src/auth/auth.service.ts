@@ -1,6 +1,6 @@
-import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, HttpException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, sessions, users, type Database, type UserRow } from '@plataforma/db';
+import { and, eq, gt, lt, sessions, users, type Database, type UserRow } from '@plataforma/db';
 import type { LoginInput, PublicUser, SignupInput } from '@plataforma/shared';
 import { config } from '../config';
 import { DB } from '../database.module';
@@ -19,12 +19,49 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const DUMMY_HASH =
   'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$' + Buffer.alloc(64).toString('base64');
 
+const MAX_FAILS = 10;
+const FAIL_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * Trava de tentativas por conta (cliente + e-mail), em memória.
+ * Protege contra adivinhação de senha; com mais de uma instância da API, o lugar disso é o Redis.
+ */
+class LoginThrottle {
+  private readonly fails = new Map<string, number[]>();
+
+  private recent(key: string): number[] {
+    const now = Date.now();
+    const list = (this.fails.get(key) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
+    if (list.length) this.fails.set(key, list);
+    else this.fails.delete(key);
+    return list;
+  }
+
+  assertAllowed(key: string) {
+    if (this.recent(key).length >= MAX_FAILS) {
+      throw new HttpException('Muitas tentativas. Aguarde 15 minutos e tente de novo.', 429);
+    }
+  }
+
+  fail(key: string) {
+    // Teto de contas acompanhadas: um ataque com e-mails aleatórios não enche a memória.
+    if (this.fails.size > 50_000) this.fails.clear();
+    this.fails.set(key, [...this.recent(key), Date.now()]);
+  }
+
+  reset(key: string) {
+    this.fails.delete(key);
+  }
+}
+
 export function toPublicUser(u: UserRow): PublicUser {
   return { id: u.id, name: u.name, email: u.email, role: u.role };
 }
 
 @Injectable()
 export class AuthService {
+  private readonly throttle = new LoginThrottle();
+
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly integrations: IntegrationsService,
@@ -49,9 +86,17 @@ export class AuthService {
   }
 
   async login(tenantId: string, input: LoginInput, userAgent?: string): Promise<IssuedSession> {
+    const key = `${tenantId}:${input.email}`;
+    this.throttle.assertAllowed(key);
     const user = await this.findUser(tenantId, input.email);
     const ok = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !ok) throw new UnauthorizedException('E-mail ou senha inválidos');
+    if (!user || !ok) {
+      this.throttle.fail(key);
+      throw new UnauthorizedException('E-mail ou senha inválidos');
+    }
+    this.throttle.reset(key);
+    // Aproveita o login para apagar as sessões vencidas desta pessoa.
+    await this.db.delete(sessions).where(and(eq(sessions.userId, user.id), lt(sessions.expiresAt, new Date())));
     return this.createSession(user, userAgent);
   }
 

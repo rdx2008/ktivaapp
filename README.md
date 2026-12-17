@@ -98,6 +98,19 @@ npm run dev
 - **Não validado com as plataformas reais.** A assinatura da Kiwify confere com o exemplo da documentação oficial; os nomes dos campos de produto e comprador (das duas) vêm do formato conhecido e precisam ser confirmados com o botão de teste de cada plataforma.
 - Ainda não tem: confirmação de e-mail no cadastro (quem se cadastrar com o e-mail de um comprador recebe o acesso dele), cancelamento/atraso de assinatura, e-mail de boas-vindas ao comprador.
 
+## Layout: a trilha
+
+- Proposta aprovada em `docs/layout/proposta-layout-2.html` (a primeira, descartada, está em `proposta-layout.html`).
+- **Etapa 1 (feita):** menu lateral para quem está logado (no celular vira barra de baixo), com o anel de nível; o início abre na **trilha** do curso (uma parada por aula, a próxima em destaque) quando o aluno já tem algum curso; a vitrine foi para `/cursos`; `/admin` virou a **visão geral** (onde os alunos param, alunos esfriando, atividade em 12 semanas), servida por `GET /admin/insights`.
+- **Próximas etapas:** 2) dias seguidos, missão do dia e liga semanal; 3) tipos de post, reações e melhor resposta; 4) momentos marcados no vídeo.
+- Títulos em Bricolage Grotesque nos sites dos clientes; o corpo segue a fonte escolhida na tela Marca.
+
+## Segurança da base
+
+- Login: 10 senhas erradas na mesma conta travam por 15 minutos (em memória, por instância da API). Sessões vencidas são apagadas no login.
+- Cabeçalhos de segurança na API (`main.ts`) e na web (`next.config.ts`); verificação de saúde no container `web`.
+- `.github/workflows/ci.yml` roda build, typecheck e os testes da API a cada push.
+
 ## Painel do dono da plataforma
 
 - Fica em `/plataforma`, só no domínio principal. Login pelas variáveis `PLATFORM_ADMIN_EMAIL` e `PLATFORM_ADMIN_PASSWORD` (sem as duas, o painel fica desligado). Sessão de 12 horas; 10 senhas erradas travam o login por 15 minutos.
@@ -108,7 +121,7 @@ npm run dev
 - Rotas: `/platform/admin/…` e `GET /auth/handoff`. Migração `0005_platform_admin`.
 - Ainda não tem: vários administradores, registro de quem fez o quê, planos, cobrança e limites por cliente, excluir cliente.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações + 42 do painel da plataforma, sempre contra uma API recém-iniciada):
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)

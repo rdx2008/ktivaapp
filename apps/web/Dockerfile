@@ -23,4 +23,6 @@ COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next
 COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
 USER node
 EXPOSE 3000
+# Arquivo estático: confirma que o Next responde sem depender da API nem do banco.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=5 CMD wget -qO- http://127.0.0.1:3000/engajeme-icone.svg > /dev/null || exit 1
 CMD ["node", "apps/web/server.js"]
