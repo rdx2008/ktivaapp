@@ -43,6 +43,13 @@
       "when": 1797208486586,
       "tag": "0005_platform_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797498224444,
+      "tag": "0006_post_kinds",
+      "breakpoints": true
     }
   ]
 }

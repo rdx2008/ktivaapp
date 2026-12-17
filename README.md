@@ -81,7 +81,7 @@ npm run dev
 
 ## Gamificação
 
-- Pontos calculados na hora a partir da atividade real: aula concluída 10, curso concluído 50, post 5, comentário 2, curtida recebida 1 (curtir o próprio post não conta).
+- Pontos calculados na hora a partir da atividade real: aula concluída 10, curso concluído 50, post 5, comentário 2, reação recebida 1 (reagir ao próprio post não conta), melhor resposta a uma dúvida 15.
 - Não há saldo guardado: apagar um post ou desmarcar uma aula tira os pontos. Não precisou de migração.
 - 10 níveis (Iniciante → Lenda) e 10 conquistas automáticas, definidos em `packages/shared/src/gamification.ts`.
 - Ranking em `/ranking` (semana, últimos 30 dias ou geral), só com alunos; a equipe vê os próprios pontos mas não entra.
@@ -104,7 +104,9 @@ npm run dev
 - **Etapa 1 (feita):** menu lateral para quem está logado (no celular vira barra de baixo), com o anel de nível; o início abre na **trilha** do curso (uma parada por aula, a próxima em destaque) quando o aluno já tem algum curso; a vitrine foi para `/cursos`; `/admin` virou a **visão geral** (onde os alunos param, alunos esfriando, atividade em 12 semanas), servida por `GET /admin/insights`.
 - **Etapa 2 (feita):** na lateral da trilha, **dias seguidos** (aula concluída, post ou comentário contam o dia; recorde e a semana de segunda a domingo) e **missão de hoje** (concluir uma aula, comentar, publicar; mostra os pontos que cada passo já vale, sem bônus). `/ranking` abre na **liga da semana**: pontos desde segunda, linha do pódio depois do 3º, dias que faltam e pódio da semana passada. Rotas: `GET /gamification/today` e `GET /gamification/leaderboard?period=week`. Sem migração. Dias e semanas seguem o horário de Brasília, fixo no código.
 - Ainda não tem na etapa 2: divisões da liga (subir de Prata para Ouro), bônus de pontos por completar a missão, "entrar na plataforma" como passo da missão, aviso quando a sequência está para cair.
-- **Próximas etapas:** 3) tipos de post, reações e melhor resposta; 4) momentos marcados no vídeo.
+- **Etapa 3 (feita):** na comunidade, cada post tem um **tipo** (conversa, vitória, dúvida, dica), escolhido ao escrever e usado como filtro (`/comunidade?tipo=`). **Reações** por tipo: aplausos e "me inspirou" na vitória, "me ajudou" na dica, curtir nos demais; uma reação por pessoa em cada post, e cada reação recebida vale 1 ponto. Em dúvidas, quem perguntou ou a equipe marca a **melhor resposta**: ela sobe para o topo, a dúvida aparece como resolvida e quem respondeu ganha 15 pontos (responder a própria dúvida não vale). Rotas: `kind` em `POST /community/groups/:id/posts` e em `GET /community/feed`, `reaction` em `PUT /community/posts/:id/like`, `PUT /community/comments/:id/best`. Migração `0006_post_kinds`.
+- Ainda não tem na etapa 3: "salvar" post, lista de quem mais ajudou na semana, contagem de dúvidas sem resposta, trocar o tipo de um post já publicado, ligar a dúvida a uma aula.
+- **Próxima etapa:** 4) momentos marcados no vídeo.
 - Títulos em Bricolage Grotesque nos sites dos clientes; o corpo segue a fonte escolhida na tela Marca.
 
 ## Segurança da base
@@ -123,7 +125,7 @@ npm run dev
 - Rotas: `/platform/admin/…` e `GET /auth/handoff`. Migração `0005_platform_admin`.
 - Ainda não tem: vários administradores, registro de quem fez o quê, planos, cobrança e limites por cliente, excluir cliente.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 53 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral, sempre contra uma API recém-iniciada):
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 53 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral + 33 de tipos de post, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)

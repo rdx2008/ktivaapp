@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import {
+  bestSchema,
   createCommentSchema,
   createGroupSchema,
   createPostSchema,
@@ -11,6 +12,7 @@ import {
   type CreateGroupInput,
   type CreatePostInput,
   type FeedQuery,
+  type LikeInput,
   type UpdateGroupInput,
 } from '@plataforma/shared';
 import { AuthGuard, Roles } from '../auth/auth.guard';
@@ -43,7 +45,7 @@ export class CommunityController {
     @Param('id', Id()) id: string,
     @Body(new ZodPipe(createPostSchema)) body: CreatePostInput,
   ) {
-    return { post: await this.community.createPost(ctx.tenant!.id, a.user, id, body.body) };
+    return { post: await this.community.createPost(ctx.tenant!.id, a.user, id, body.body, body.kind) };
   }
 
   @Delete('posts/:id')
@@ -58,9 +60,9 @@ export class CommunityController {
     @Ctx() ctx: RequestContext,
     @CurrentAuth() a: AuthContext,
     @Param('id', Id()) id: string,
-    @Body(new ZodPipe(likeSchema)) body: { liked: boolean },
+    @Body(new ZodPipe(likeSchema)) body: LikeInput,
   ) {
-    return this.community.setLike(ctx.tenant!.id, a.user, id, body.liked);
+    return this.community.setLike(ctx.tenant!.id, a.user, id, body.liked, body.reaction);
   }
 
   @Put('posts/:id/pin')
@@ -87,6 +89,16 @@ export class CommunityController {
     @Body(new ZodPipe(createCommentSchema)) body: CreateCommentInput,
   ) {
     return { comments: await this.community.createComment(ctx.tenant!.id, a.user, id, body.body) };
+  }
+
+  @Put('comments/:id/best')
+  async best(
+    @Ctx() ctx: RequestContext,
+    @CurrentAuth() a: AuthContext,
+    @Param('id', Id()) id: string,
+    @Body(new ZodPipe(bestSchema)) body: { best: boolean },
+  ) {
+    return { comments: await this.community.setBest(ctx.tenant!.id, a.user, id, body.best) };
   }
 
   @Delete('comments/:id')

@@ -14,9 +14,11 @@ export interface ActivityStats {
   comments: number;
   /** Curtidas de outras pessoas nos posts do aluno. */
   likesReceived: number;
+  /** Respostas suas marcadas como a melhor na dúvida de outra pessoa. */
+  bestAnswers: number;
 }
 
-export const emptyStats = (): ActivityStats => ({ lessons: 0, courses: 0, posts: 0, comments: 0, likesReceived: 0 });
+export const emptyStats = (): ActivityStats => ({ lessons: 0, courses: 0, posts: 0, comments: 0, likesReceived: 0, bestAnswers: 0 });
 
 export const POINTS: Record<keyof ActivityStats, number> = {
   lessons: 10,
@@ -24,6 +26,7 @@ export const POINTS: Record<keyof ActivityStats, number> = {
   posts: 5,
   comments: 2,
   likesReceived: 1,
+  bestAnswers: 15,
 };
 
 export const POINT_LABELS: Record<keyof ActivityStats, string> = {
@@ -31,7 +34,8 @@ export const POINT_LABELS: Record<keyof ActivityStats, string> = {
   courses: 'Curso concluído',
   posts: 'Post na comunidade',
   comments: 'Comentário',
-  likesReceived: 'Curtida recebida',
+  likesReceived: 'Reação recebida',
+  bestAnswers: 'Melhor resposta a uma dúvida',
 };
 
 export function computePoints(s: ActivityStats): number {

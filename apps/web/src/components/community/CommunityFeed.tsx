@@ -2,7 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { CommunityComment, CommunityGroup, CommunityPost, FeedResponse, PostAuthor } from '@plataforma/shared';
+import {
+  POST_KIND_LABELS,
+  REACTION_LABELS,
+  REACTIONS_BY_KIND,
+  postKinds,
+  type CommunityComment,
+  type CommunityGroup,
+  type CommunityPost,
+  type FeedResponse,
+  type LikeResponse,
+  type PostAuthor,
+  type PostKind,
+  type Reaction,
+} from '@plataforma/shared';
 import { clientApi } from '@/lib/client-api';
 
 function timeAgo(iso: string): string {
@@ -13,6 +26,15 @@ function timeAgo(iso: string): string {
   if (s < 86400 * 7) return `há ${Math.floor(s / 86400)} d`;
   return new Date(iso).toLocaleDateString('pt-BR');
 }
+
+const KIND_PLACEHOLDER: Record<PostKind, string> = {
+  post: 'Puxe uma conversa com a turma…',
+  win: 'O que você conquistou? Conte com números, se tiver.',
+  question: 'Qual é a sua dúvida? Diga o que já tentou.',
+  tip: 'Que dica funcionou para você?',
+};
+const KIND_FILTER: Record<PostKind, string> = { post: 'Conversas', win: 'Vitórias', question: 'Dúvidas', tip: 'Dicas' };
+const REACTION_ICON: Record<Reaction, string> = { like: '♥', clap: '👏', inspired: '✨', helped: '🙌' };
 
 function Author({ author, when, extra }: { author: PostAuthor; when: string; extra?: React.ReactNode }) {
   const staff = author.role !== 'member';
@@ -35,11 +57,13 @@ function Author({ author, when, extra }: { author: PostAuthor; when: string; ext
 export function CommunityFeed({
   groups,
   selectedGroupId,
+  kind,
   initial,
   isStaff,
 }: {
   groups: CommunityGroup[];
   selectedGroupId: string | null;
+  kind: PostKind | null;
   initial: FeedResponse;
   isStaff: boolean;
 }) {
@@ -60,6 +84,7 @@ export function CommunityFeed({
     setLoadingMore(true);
     const qs = new URLSearchParams({ before: cursor });
     if (selectedGroupId) qs.set('groupId', selectedGroupId);
+    if (kind) qs.set('kind', kind);
     const r = await clientApi<FeedResponse>(`/community/feed?${qs}`);
     setLoadingMore(false);
     if (!r.ok) return setError(r.message);
@@ -67,19 +92,20 @@ export function CommunityFeed({
     setCursor(r.data.nextCursor);
   }
 
-  async function toggleLike(p: CommunityPost) {
-    const liked = !p.likedByMe;
-    patch(p.id, (x) => ({ ...x, likedByMe: liked, likeCount: x.likeCount + (liked ? 1 : -1) })); // otimista
-    const r = await clientApi<{ liked: boolean; likeCount: number }>(`/community/posts/${p.id}/like`, {
-      method: 'PUT',
-      body: { liked },
-    });
-    if (r.ok) patch(p.id, (x) => ({ ...x, likedByMe: r.data.liked, likeCount: r.data.likeCount }));
-    else {
-      patch(p.id, (x) => ({ ...x, likedByMe: p.likedByMe, likeCount: p.likeCount }));
-      setError(r.message);
-    }
+  /** Clicar na reação que já é a sua tira; clicar em outra troca. */
+  async function react(p: CommunityPost, reaction: Reaction) {
+    const liked = p.myReaction !== reaction;
+    const r = await clientApi<LikeResponse>(`/community/posts/${p.id}/like`, { method: 'PUT', body: { liked, reaction } });
+    if (!r.ok) return setError(r.message);
+    patch(p.id, (x) => ({ ...x, likedByMe: r.data.liked, likeCount: r.data.likeCount, reactions: r.data.reactions, myReaction: r.data.myReaction }));
   }
+
+  const kindHref = (k: PostKind | null) => {
+    const qs = new URLSearchParams();
+    if (selectedGroupId) qs.set('grupo', selectedGroupId);
+    if (k) qs.set('tipo', k);
+    return `/comunidade${qs.size ? `?${qs}` : ''}`;
+  };
 
   async function togglePin(p: CommunityPost) {
     const r = await clientApi(`/community/posts/${p.id}/pin`, { method: 'PUT', body: { pinned: !p.pinned } });
@@ -161,8 +187,19 @@ export function CommunityFeed({
             <Composer
               groups={groups}
               fixedGroupId={selectedGroupId}
-              onPosted={(p) => setPosts((l) => [p, ...l])}
+              initialKind={kind ?? 'post'}
+              onPosted={(p) => (kind && p.kind !== kind ? undefined : setPosts((l) => [p, ...l]))}
             />
+            <nav className="kind-filter" aria-label="Tipo de post">
+              <Link href={kindHref(null)} className={kind ? '' : 'on'} aria-current={kind ? undefined : 'true'}>
+                Tudo
+              </Link>
+              {postKinds.filter((k) => k !== 'post').map((k) => (
+                <Link key={k} href={kindHref(k)} className={kind === k ? 'on' : ''} aria-current={kind === k ? 'true' : undefined}>
+                  {KIND_FILTER[k]}
+                </Link>
+              ))}
+            </nav>
             {error && (
               <div className="alert" role="alert">
                 {error}
@@ -170,8 +207,8 @@ export function CommunityFeed({
             )}
             {empty && (
               <div className="card empty">
-                <strong>Ninguém postou ainda</strong>
-                <p className="muted">Seja a primeira pessoa a puxar conversa.</p>
+                <strong>{kind ? `Nenhum post em ${KIND_FILTER[kind]}` : 'Ninguém postou ainda'}</strong>
+                <p className="muted">{kind ? 'Escolha o tipo acima e publique o primeiro.' : 'Seja a primeira pessoa a puxar conversa.'}</p>
               </div>
             )}
             {[...pinned, ...posts].map((p) => (
@@ -180,7 +217,8 @@ export function CommunityFeed({
                 post={p}
                 showGroup={!selectedGroupId}
                 isStaff={isStaff}
-                onLike={() => toggleLike(p)}
+                onReact={(reaction) => react(p, reaction)}
+                onResolved={(resolved) => patch(p.id, (x) => ({ ...x, resolved }))}
                 onPin={() => togglePin(p)}
                 onDelete={() => remove(p)}
                 onCommentCount={(n) => patch(p.id, (x) => ({ ...x, commentCount: n }))}
@@ -201,13 +239,16 @@ export function CommunityFeed({
 function Composer({
   groups,
   fixedGroupId,
+  initialKind,
   onPosted,
 }: {
   groups: CommunityGroup[];
   fixedGroupId: string | null;
+  initialKind: PostKind;
   onPosted: (p: CommunityPost) => void;
 }) {
   const [body, setBody] = useState('');
+  const [kind, setKind] = useState<PostKind>(initialKind);
   const [groupId, setGroupId] = useState(fixedGroupId ?? groups[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,7 +260,7 @@ function Composer({
     setError(null);
     const r = await clientApi<{ post: CommunityPost }>(`/community/groups/${fixedGroupId ?? groupId}/posts`, {
       method: 'POST',
-      body: { body },
+      body: { body, kind },
     });
     setBusy(false);
     if (!r.ok) return setError(r.message);
@@ -229,13 +270,20 @@ function Composer({
 
   return (
     <form className="card composer" onSubmit={submit}>
+      <div className="kind-pick" role="radiogroup" aria-label="Tipo de post">
+        {postKinds.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} className={`kind-chip kind-${k}${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>
+            {POST_KIND_LABELS[k]}
+          </button>
+        ))}
+      </div>
       <textarea
         className="input textarea"
         rows={3}
         maxLength={5000}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder="Compartilhe uma dúvida, um resultado ou uma ideia…"
+        placeholder={KIND_PLACEHOLDER[kind]}
         aria-label="Escrever post"
       />
       {error && (
@@ -270,7 +318,8 @@ function PostCard({
   post,
   showGroup,
   isStaff,
-  onLike,
+  onReact,
+  onResolved,
   onPin,
   onDelete,
   onCommentCount,
@@ -278,7 +327,8 @@ function PostCard({
   post: CommunityPost;
   showGroup: boolean;
   isStaff: boolean;
-  onLike: () => void;
+  onReact: (reaction: Reaction) => void;
+  onResolved: (resolved: boolean) => void;
   onPin: () => void;
   onDelete: () => void;
   onCommentCount: (n: number) => void;
@@ -287,6 +337,12 @@ function PostCard({
   return (
     <article className={`card post${post.pinned ? ' pinned' : ''}`}>
       {post.pinned && <span className="pin-flag">📌 Fixado</span>}
+      {post.kind !== 'post' && (
+        <div className="post-tags">
+          <span className={`kind-chip kind-${post.kind} on`}>{POST_KIND_LABELS[post.kind]}</span>
+          {post.kind === 'question' && <span className={`badge${post.resolved ? ' badge-solved' : ''}`}>{post.resolved ? 'Resolvida' : 'Sem melhor resposta'}</span>}
+        </div>
+      )}
       <Author
         author={post.author}
         when={post.createdAt}
@@ -301,11 +357,14 @@ function PostCard({
       />
       <p className="post-body">{post.body}</p>
       <div className="post-actions">
-        <button className={`pill${post.likedByMe ? ' on' : ''}`} onClick={onLike} aria-pressed={post.likedByMe}>
-          {post.likedByMe ? '♥' : '♡'} {post.likeCount || ''} <span className="pill-label">Curtir</span>
-        </button>
-        <button className="pill" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          💬 {post.commentCount || ''} <span className="pill-label">Comentar</span>
+        {REACTIONS_BY_KIND[post.kind].map((rx) => (
+          <button key={rx} className={`pill${post.myReaction === rx ? ' on' : ''}`} onClick={() => onReact(rx)} aria-pressed={post.myReaction === rx} aria-label={`${REACTION_LABELS[rx]}${post.reactions[rx] ? `, ${post.reactions[rx]}` : ''}`}>
+            <span aria-hidden>{rx === 'like' && post.myReaction !== 'like' ? '♡' : REACTION_ICON[rx]}</span> {post.reactions[rx] || ''}{' '}
+            <span className="pill-label">{REACTION_LABELS[rx]}</span>
+          </button>
+        ))}
+        <button className="pill" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${post.kind === 'question' ? 'Respostas' : 'Comentários'}${post.commentCount ? `, ${post.commentCount}` : ''}`}>
+          💬 {post.commentCount || ''} <span className="pill-label">{post.kind === 'question' ? 'Responder' : 'Comentar'}</span>
         </button>
         <span style={{ flex: 1 }} />
         {isStaff && (
@@ -319,12 +378,24 @@ function PostCard({
           </button>
         )}
       </div>
-      {open && <Comments postId={post.id} onCount={onCommentCount} />}
+      {open && <Comments postId={post.id} onCount={onCommentCount} canResolve={post.canResolve} isQuestion={post.kind === 'question'} onResolved={onResolved} />}
     </article>
   );
 }
 
-function Comments({ postId, onCount }: { postId: string; onCount: (n: number) => void }) {
+function Comments({
+  postId,
+  onCount,
+  canResolve,
+  isQuestion,
+  onResolved,
+}: {
+  postId: string;
+  onCount: (n: number) => void;
+  canResolve: boolean;
+  isQuestion: boolean;
+  onResolved: (resolved: boolean) => void;
+}) {
   const [items, setItems] = useState<CommunityComment[] | null>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -346,7 +417,14 @@ function Comments({ postId, onCount }: { postId: string; onCount: (n: number) =>
   const apply = (list: CommunityComment[]) => {
     setItems(list);
     onCount(list.length);
+    if (isQuestion) onResolved(list.some((c) => c.best));
   };
+
+  async function markBest(c: CommunityComment) {
+    const r = await clientApi<{ comments: CommunityComment[] }>(`/community/comments/${c.id}/best`, { method: 'PUT', body: { best: !c.best } });
+    if (r.ok) apply(r.data.comments);
+    else setError(r.message);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -374,9 +452,15 @@ function Comments({ postId, onCount }: { postId: string; onCount: (n: number) =>
     <div className="comments">
       {items === null && !error && <p className="muted small">Carregando comentários…</p>}
       {items?.map((c) => (
-        <div key={c.id} className="comment">
+        <div key={c.id} className={`comment${c.best ? ' best' : ''}`}>
+          {c.best && <span className="badge badge-solved">Melhor resposta</span>}
           <Author author={c.author} when={c.createdAt} />
           <p className="post-body">{c.body}</p>
+          {canResolve && (
+            <button className="link-btn" onClick={() => markBest(c)}>
+              {c.best ? 'Desmarcar melhor resposta' : 'Marcar como melhor resposta'}
+            </button>
+          )}{' '}
           {c.canDelete && (
             <button className="link-btn danger" onClick={() => remove(c.id)}>
               Apagar
@@ -395,8 +479,8 @@ function Comments({ postId, onCount }: { postId: string; onCount: (n: number) =>
           value={body}
           maxLength={2000}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Escreva um comentário…"
-          aria-label="Escrever comentário"
+          placeholder={isQuestion ? 'Escreva uma resposta…' : 'Escreva um comentário…'}
+          aria-label={isQuestion ? 'Escrever resposta' : 'Escrever comentário'}
         />
         <button className="btn btn-ghost" disabled={busy || !body.trim()}>
           Enviar

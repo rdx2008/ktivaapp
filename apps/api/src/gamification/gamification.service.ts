@@ -136,7 +136,23 @@ export class GamificationService {
       return s;
     };
 
-    const [courseTotals, progress, postRows, commentRows, likeRows] = await Promise.all([
+    const [bestRows, courseTotals, progress, postRows, commentRows, likeRows] = await Promise.all([
+      // Melhor resposta na dúvida de outra pessoa (responder a própria dúvida não vale).
+      this.db
+        .select({ userId: postComments.authorId, n: count() })
+        .from(postComments)
+        .innerJoin(posts, eq(postComments.postId, posts.id))
+        .where(
+          and(
+            eq(postComments.tenantId, tenantId),
+            isNotNull(postComments.bestAt),
+            ne(postComments.authorId, posts.authorId),
+            since ? gte(postComments.bestAt, since) : undefined,
+            until ? lt(postComments.bestAt, until) : undefined,
+            onlyUserId ? eq(postComments.authorId, onlyUserId) : undefined,
+          ),
+        )
+        .groupBy(postComments.authorId),
       this.db
         .select({ courseId: lessons.courseId, n: count() })
         .from(lessons)
@@ -231,6 +247,7 @@ export class GamificationService {
     for (const r of postRows) get(r.userId).posts += Number(r.n);
     for (const r of commentRows) get(r.userId).comments += Number(r.n);
     for (const r of likeRows) get(r.userId).likesReceived += Number(r.n);
+    for (const r of bestRows) get(r.userId).bestAnswers += Number(r.n);
     return out;
   }
 }

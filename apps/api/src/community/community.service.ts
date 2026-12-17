@@ -25,6 +25,13 @@ import {
   type PostRow,
   type UserRow,
 } from '@plataforma/db';
+import {
+  emptyReactions,
+  reactions as REACTIONS,
+  type LikeResponse,
+  type PostKind,
+  type Reaction,
+} from '@plataforma/shared';
 import type {
   CommunityComment,
   CommunityGroup,
@@ -40,6 +47,8 @@ import { DB } from '../database.module';
 
 const PAGE_SIZE = 20;
 const isStaff = (u: UserRow) => u.role === 'owner' || u.role === 'admin';
+
+const isReaction = (v: string): v is Reaction => (REACTIONS as readonly string[]).includes(v);
 
 type PostWithAuthor = { p: PostRow; author: PostAuthor };
 
@@ -144,7 +153,7 @@ export class CommunityService {
     const scope = query.groupId ? [query.groupId] : groups.map((g) => g.id);
     if (!scope.length) return { pinned: [], posts: [], nextCursor: null };
 
-    const inScope = and(eq(posts.tenantId, tenantId), inArray(posts.groupId, scope));
+    const inScope = and(eq(posts.tenantId, tenantId), inArray(posts.groupId, scope), query.kind ? eq(posts.kind, query.kind) : undefined);
     const [regular, pinned] = await Promise.all([
       this.selectPosts(
         and(inScope, isNull(posts.pinnedAt), query.before ? lt(posts.createdAt, new Date(query.before)) : undefined),
@@ -164,10 +173,10 @@ export class CommunityService {
     };
   }
 
-  async createPost(tenantId: string, user: UserRow, groupId: string, body: string): Promise<CommunityPost> {
+  async createPost(tenantId: string, user: UserRow, groupId: string, body: string, kind: PostKind = 'post'): Promise<CommunityPost> {
     const groups = await this.accessibleGroups(tenantId, user);
     if (!groups.some((g) => g.id === groupId)) throw new NotFoundException('Grupo não encontrado');
-    const [p] = await this.db.insert(posts).values({ tenantId, groupId, authorId: user.id, body }).returning();
+    const [p] = await this.db.insert(posts).values({ tenantId, groupId, authorId: user.id, body, kind }).returning();
     const [post] = await this.hydrate(
       tenantId,
       user,
@@ -183,15 +192,45 @@ export class CommunityService {
     await this.db.delete(posts).where(and(eq(posts.tenantId, tenantId), eq(posts.id, postId)));
   }
 
-  async setLike(tenantId: string, user: UserRow, postId: string, liked: boolean) {
+  /** Uma reação por pessoa em cada post; reagir de novo com outro tipo troca a reação. */
+  async setLike(tenantId: string, user: UserRow, postId: string, liked: boolean, reaction: Reaction = 'like'): Promise<LikeResponse> {
     await this.accessiblePost(tenantId, user, postId);
     if (liked) {
-      await this.db.insert(postLikes).values({ tenantId, postId, userId: user.id }).onConflictDoNothing();
+      await this.db
+        .insert(postLikes)
+        .values({ tenantId, postId, userId: user.id, reaction })
+        .onConflictDoUpdate({ target: [postLikes.postId, postLikes.userId], set: { reaction } });
     } else {
       await this.db.delete(postLikes).where(and(eq(postLikes.postId, postId), eq(postLikes.userId, user.id)));
     }
-    const [r] = await this.db.select({ n: count() }).from(postLikes).where(eq(postLikes.postId, postId));
-    return { liked, likeCount: Number(r?.n ?? 0) };
+    const rows = await this.db
+      .select({ reaction: postLikes.reaction, n: count() })
+      .from(postLikes)
+      .where(eq(postLikes.postId, postId))
+      .groupBy(postLikes.reaction);
+    const totals = emptyReactions();
+    for (const r of rows) if (isReaction(r.reaction)) totals[r.reaction] += Number(r.n);
+    return { liked, likeCount: rows.reduce((s, r) => s + Number(r.n), 0), reactions: totals, myReaction: liked ? reaction : null };
+  }
+
+  /** Melhor resposta: só em dúvidas, marcada pelo autor da dúvida ou pela equipe. */
+  async setBest(tenantId: string, user: UserRow, commentId: string, best: boolean) {
+    const [c] = await this.db
+      .select()
+      .from(postComments)
+      .where(and(eq(postComments.tenantId, tenantId), eq(postComments.id, commentId)))
+      .limit(1);
+    if (!c) throw new NotFoundException('Comentário não encontrado');
+    const { post } = await this.accessiblePost(tenantId, user, c.postId);
+    if (post.kind !== 'question') throw new BadRequestException('Só dúvidas têm melhor resposta');
+    if (post.authorId !== user.id && !isStaff(user)) {
+      throw new ForbiddenException('Só quem fez a pergunta ou a equipe escolhe a melhor resposta');
+    }
+    await this.db.transaction(async (tx) => {
+      await tx.update(postComments).set({ bestAt: null }).where(and(eq(postComments.postId, c.postId), isNotNull(postComments.bestAt)));
+      if (best) await tx.update(postComments).set({ bestAt: new Date() }).where(eq(postComments.id, commentId));
+    });
+    return this.listComments(tenantId, user, c.postId);
   }
 
   async setPinned(tenantId: string, user: UserRow, postId: string, pinned: boolean) {
@@ -212,10 +251,13 @@ export class CommunityService {
       .where(and(eq(postComments.tenantId, tenantId), eq(postComments.postId, postId)))
       .orderBy(asc(postComments.createdAt))
       .limit(500);
+    // A melhor resposta sobe para o topo; o resto fica em ordem de chegada.
+    rows.sort((x, y) => Number(y.c.bestAt !== null) - Number(x.c.bestAt !== null));
     return rows.map(({ c, author }) => ({
       id: c.id,
       author,
       body: c.body,
+      best: c.bestAt !== null,
       createdAt: c.createdAt.toISOString(),
       canDelete: c.authorId === user.id || isStaff(user),
     }));
@@ -310,25 +352,38 @@ export class CommunityService {
   ): Promise<CommunityPost[]> {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.p.id);
-    const [likes, comments, mine] = await Promise.all([
+    const [likes, comments, mine, solved] = await Promise.all([
       this.db
-        .select({ postId: postLikes.postId, n: count() })
+        .select({ postId: postLikes.postId, reaction: postLikes.reaction, n: count() })
         .from(postLikes)
         .where(inArray(postLikes.postId, ids))
-        .groupBy(postLikes.postId),
+        .groupBy(postLikes.postId, postLikes.reaction),
       this.db
         .select({ postId: postComments.postId, n: count() })
         .from(postComments)
         .where(inArray(postComments.postId, ids))
         .groupBy(postComments.postId),
       this.db
-        .select({ postId: postLikes.postId })
+        .select({ postId: postLikes.postId, reaction: postLikes.reaction })
         .from(postLikes)
         .where(and(inArray(postLikes.postId, ids), eq(postLikes.userId, user.id))),
+      this.db
+        .select({ postId: postComments.postId })
+        .from(postComments)
+        .where(and(inArray(postComments.postId, ids), isNotNull(postComments.bestAt))),
     ]);
-    const likeCount = new Map(likes.map((l) => [l.postId, Number(l.n)]));
+    const reactionsOf = new Map<string, Record<Reaction, number>>();
+    const likeCount = new Map<string, number>();
+    for (const l of likes) {
+      likeCount.set(l.postId, (likeCount.get(l.postId) ?? 0) + Number(l.n));
+      if (!isReaction(l.reaction)) continue;
+      let r = reactionsOf.get(l.postId);
+      if (!r) reactionsOf.set(l.postId, (r = emptyReactions()));
+      r[l.reaction] += Number(l.n);
+    }
+    const myReaction = new Map(mine.map((m) => [m.postId, isReaction(m.reaction) ? m.reaction : ('like' as Reaction)]));
+    const resolved = new Set(solved.map((s) => s.postId));
     const commentCount = new Map(comments.map((c) => [c.postId, Number(c.n)]));
-    const likedByMe = new Set(mine.map((m) => m.postId));
     const groupName = new Map(groups.map((g) => [g.id, g.name]));
 
     return rows.map(({ p, author }) => ({
@@ -336,11 +391,16 @@ export class CommunityService {
       group: { id: p.groupId, name: groupName.get(p.groupId) ?? '' },
       author,
       body: p.body,
+      kind: p.kind,
+      resolved: resolved.has(p.id),
+      canResolve: p.kind === 'question' && (p.authorId === user.id || isStaff(user)),
       createdAt: p.createdAt.toISOString(),
       pinned: p.pinnedAt !== null,
       likeCount: likeCount.get(p.id) ?? 0,
       commentCount: commentCount.get(p.id) ?? 0,
-      likedByMe: likedByMe.has(p.id),
+      reactions: reactionsOf.get(p.id) ?? emptyReactions(),
+      myReaction: myReaction.get(p.id) ?? null,
+      likedByMe: myReaction.has(p.id),
       canDelete: p.authorId === user.id || isStaff(user),
     }));
   }

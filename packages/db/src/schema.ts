@@ -285,6 +285,9 @@ export const communityGroupCohorts = pgTable(
   (t) => [primaryKey({ columns: [t.groupId, t.cohortId] }), index('community_group_cohorts_cohort_idx').on(t.cohortId)],
 );
 
+/** post = conversa livre; win = vitória; question = dúvida; tip = dica. */
+export const postKind = pgEnum('post_kind', ['post', 'win', 'question', 'tip']);
+
 export const posts = pgTable(
   'posts',
   {
@@ -299,6 +302,7 @@ export const posts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
+    kind: postKind('kind').notNull().default('post'),
     pinnedAt: timestamp('pinned_at', { withTimezone: true }),
     ...timestamps,
   },
@@ -319,6 +323,8 @@ export const postComments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
+    /** Marcada como melhor resposta de uma dúvida (no máximo uma por post). */
+    bestAt: timestamp('best_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('post_comments_post_idx').on(t.postId, t.createdAt)],
@@ -336,6 +342,8 @@ export const postLikes = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    /** Uma reação por pessoa em cada post: like, clap, inspired ou helped. */
+    reaction: text('reaction').notNull().default('like'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.postId, t.userId] })],
