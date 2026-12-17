@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatDuration, type CourseCard, type CourseDetail, type GamificationSummary, type LeaderboardResponse } from '@plataforma/shared';
+import { formatDuration, type CourseCard, type CourseDetail, type GamificationSummary, type LeaderboardResponse, type TodayResponse } from '@plataforma/shared';
 import { ProgressBar } from './ProgressBar';
 import { TrailLine } from './TrailLine';
 
@@ -12,11 +12,13 @@ export function Trail({
   mine,
   summary,
   board,
+  today,
 }: {
   course: CourseDetail;
   mine: CourseCard[];
   summary: GamificationSummary | null;
   board: LeaderboardResponse | null;
+  today: TodayResponse | null;
 }) {
   const flat = course.modules.flatMap((m) => m.lessons);
   const current = flat.find((l) => !l.completed && !l.locked) ?? null;
@@ -107,6 +109,49 @@ export function Trail({
       </div>
 
       <aside className="today">
+        {today && (
+          <div className="card">
+            <h3 className="card-title">
+              {today.streak.current === 0 ? 'Comece sua sequência hoje' : today.streak.current === 1 ? '1 dia seguido' : `${today.streak.current} dias seguidos`}
+            </h3>
+            <ol className="week" aria-label="Sua semana">
+              {today.streak.week.map((d) => (
+                <li key={d.date} className={[d.active ? 'on' : '', d.isToday ? 'is-today' : '', d.future ? 'future' : ''].join(' ')}>
+                  <span aria-hidden>{d.active ? '✓' : ''}</span>
+                  <small>{d.isToday ? 'hoje' : d.label}</small>
+                  <span className="sr-only">{d.active ? 'com atividade' : d.future ? 'ainda não chegou' : 'sem atividade'}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="small muted" style={{ margin: '10px 0 0' }}>
+              {today.streak.activeToday
+                ? `Hoje já conta.${today.streak.best > today.streak.current ? ` Seu recorde é de ${today.streak.best} dias.` : today.streak.current > 1 ? ' É o seu recorde.' : ''}`
+                : today.streak.current > 0
+                  ? 'Conclua uma aula ou participe da comunidade hoje para não perder a sequência.'
+                  : 'Uma aula, um post ou um comentário já contam o dia.'}
+            </p>
+          </div>
+        )}
+        {today && (
+          <div className="card">
+            <h3 className="card-title">
+              Missão de hoje <span className="muted small">{today.mission.filter((m) => m.done).length} de {today.mission.length}</span>
+            </h3>
+            <ul className="mission">
+              {today.mission.map((m) => (
+                <li key={m.id} className={m.done ? 'done' : ''}>
+                  <span className="check" aria-hidden>{m.done ? '✓' : ''}</span>
+                  {m.done ? (
+                    <span>{m.label}</span>
+                  ) : (
+                    <Link href={m.id === 'lesson' && current ? href(current.id) : m.id === 'lesson' ? '/cursos' : '/comunidade'}>{m.label}</Link>
+                  )}
+                  <b>+{m.points}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {summary && (
           <div className="card">
             <h3 className="card-title">Nível {summary.level.number}, {summary.level.name}</h3>
@@ -129,7 +174,7 @@ export function Trail({
               <b>{board.me.points}</b>
             </div>
             <Link className="small" href="/ranking">
-              Ver ranking
+              Ver a liga da semana
             </Link>
           </div>
         )}

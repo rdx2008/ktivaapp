@@ -17,7 +17,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const me = await getMe();
   if (!me) redirect('/entrar');
 
-  const period = (await searchParams).periodo === '30d' ? '30d' : 'all';
+  const wanted = (await searchParams).periodo;
+  const period = wanted === '30d' ? '30d' : wanted === 'geral' ? 'all' : 'week';
   const [summaryRes, boardRes] = await Promise.all([
     serverApi<GamificationSummary>('/gamification/me'),
     serverApi<LeaderboardResponse>(`/gamification/leaderboard?period=${period}`),
@@ -56,23 +57,43 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             <div className="ranking-grid">
               <section className="card">
                 <div className="section-head">
-                  <h2 className="card-title">Ranking</h2>
+                  <h2 className="card-title">{period === 'week' ? 'Liga da semana' : 'Ranking'}</h2>
                   <nav className="tabs ranking-tabs" aria-label="Período">
-                    <Link href="/ranking" className={`tab ${period === 'all' ? 'active' : ''}`}>
-                      Geral
+                    <Link href="/ranking" className={`tab ${period === 'week' ? 'active' : ''}`}>
+                      Semana
                     </Link>
                     <Link href="/ranking?periodo=30d" className={`tab ${period === '30d' ? 'active' : ''}`}>
                       30 dias
                     </Link>
+                    <Link href="/ranking?periodo=geral" className={`tab ${period === 'all' ? 'active' : ''}`}>
+                      Geral
+                    </Link>
                   </nav>
                 </div>
+                {board.week && (
+                  <p className="league-head small muted">
+                    <span>Todo mundo recomeça do zero na segunda. Os 3 primeiros formam o pódio.</span>
+                    <strong>
+                      {board.week.daysLeft === 0 ? 'Termina hoje, às 23h59' : board.week.daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${board.week.daysLeft} dias`}
+                    </strong>
+                  </p>
+                )}
                 {board.entries.length === 0 ? (
                   <p className="empty">
-                    {period === '30d' ? 'Ninguém pontuou nos últimos 30 dias.' : 'Ninguém pontuou ainda. Conclua uma aula ou publique na comunidade.'}
+                    {period === 'week'
+                      ? 'Ninguém pontuou esta semana. Conclua uma aula e saia na frente.'
+                      : period === '30d'
+                        ? 'Ninguém pontuou nos últimos 30 dias.'
+                        : 'Ninguém pontuou ainda. Conclua uma aula ou publique na comunidade.'}
                   </p>
                 ) : (
                   <ol className="rank-list">
-                    {board.entries.map((e) => (
+                    {board.entries.flatMap((e) => [
+                      period === 'week' && e.position === 4 ? (
+                        <li key="corte" className="rank-cut" aria-hidden>
+                          pódio acima desta linha
+                        </li>
+                      ) : null,
                       <li key={e.user.id} className={`rank-row ${e.isMe ? 'is-me' : ''}`}>
                         <span className={`rank-pos ${e.position <= 3 ? 'top' : ''}`}>{e.position}º</span>
                         <span className="rank-name">
@@ -81,8 +102,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                         </span>
                         <span className="muted small rank-level">{e.levelName}</span>
                         <strong className="rank-points">{e.points.toLocaleString('pt-BR')}</strong>
-                      </li>
-                    ))}
+                      </li>,
+                    ])}
                     {meOutsideTop && (
                       <li className="rank-row is-me rank-gap">
                         <span className="rank-pos">{meOutsideTop.position}º</span>
@@ -100,6 +121,20 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
               </section>
 
               <div className="stack">
+                {board.week && board.week.lastPodium.length > 0 && (
+                  <section className="card">
+                    <h2 className="card-title">Pódio da semana passada</h2>
+                    <ol className="last-podium">
+                      {board.week.lastPodium.map((w) => (
+                        <li key={w.position}>
+                          <span className="rank-pos top">{w.position}º</span>
+                          <span>{w.name}</span>
+                          <strong>{w.points.toLocaleString('pt-BR')}</strong>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
                 <section className="card">
                   <h2 className="card-title">
                     Conquistas <span className="muted small">{unlocked} de {summary.achievements.length}</span>

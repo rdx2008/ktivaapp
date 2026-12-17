@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { CatalogResponse, CourseDetail, GamificationSummary, LeaderboardResponse } from '@plataforma/shared';
+import type { CatalogResponse, CourseDetail, GamificationSummary, LeaderboardResponse, TodayResponse } from '@plataforma/shared';
 import { CreateTenantForm } from '@/components/CreateTenantForm';
 import { EngajeLogo } from '@/components/EngajeLogo';
 import { Showcase } from '@/components/courses/Showcase';
@@ -33,10 +33,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   if (me && mine.length > 0) {
     const wanted = (await searchParams).curso;
     const courseId = mine.find((c) => c.id === wanted)?.id ?? mine.find((c) => c.id === catalog.continueWatching[0]?.course.id)?.id ?? mine[0].id;
-    const [courseRes, summaryRes, boardRes] = await Promise.all([
+    const [courseRes, summaryRes, boardRes, todayRes] = await Promise.all([
       serverApi<{ course: CourseDetail }>(`/courses/${courseId}`),
       serverApi<GamificationSummary>('/gamification/me'),
-      serverApi<LeaderboardResponse>('/gamification/leaderboard'),
+      serverApi<LeaderboardResponse>('/gamification/leaderboard?period=week'),
+      serverApi<TodayResponse>('/gamification/today'),
     ]);
     const course = courseRes.data?.course;
     if (course) {
@@ -49,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
               <h1 className="page-title">{next ? `Seu próximo passo, ${me.name.split(' ')[0]}` : `Trilha concluída, ${me.name.split(' ')[0]}`}</h1>
               <p className="muted">{next ? course.title : 'Escolha outro curso para continuar.'}</p>
             </header>
-            <Trail course={course} mine={mine} summary={summaryRes.data} board={boardRes.data} />
+            <Trail course={course} mine={mine} summary={summaryRes.data} board={boardRes.data} today={todayRes.data} />
           </main>
         </>
       );

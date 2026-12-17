@@ -121,6 +121,48 @@ ok(r.status === 200 && r.data.period === '30d' && r.data.entries[0].points === 7
 r = await call('GET', '/gamification/leaderboard?period=ano', { token: a });
 ok(r.status === 400, 'período inválido é rejeitado');
 
+// Dias seguidos e missão de hoje (A: 2 aulas e 1 comentário hoje; B: 1 post; C: nada)
+r = await call('GET', '/gamification/today');
+ok(r.status === 401, 'visitante não vê a missão do dia');
+r = await call('GET', '/gamification/today', { token: c });
+ok(r.status === 200 && r.data.streak.current === 0 && r.data.streak.best === 0 && !r.data.streak.activeToday, 'sem atividade, nenhum dia seguido');
+ok(r.data.mission.length === 3 && r.data.mission.every((m) => !m.done), 'missão do dia começa em aberto');
+ok(r.data.streak.week.length === 7 && r.data.streak.week.filter((d) => d.isToday).length === 1 && r.data.streak.week[0].label === 'seg', 'semana de segunda a domingo com hoje marcado');
+r = await call('GET', '/gamification/today', { token: a });
+ok(r.data.streak.current === 1 && r.data.streak.best === 1 && r.data.streak.activeToday, 'atividade hoje = 1 dia seguido');
+ok(r.data.streak.week.find((d) => d.isToday).active, 'hoje aparece ativo na semana');
+const done = (id) => r.data.mission.find((m) => m.id === id).done;
+ok(done('lesson') && done('comment') && !done('post'), 'missão: aula e comentário feitos, post não');
+ok(r.data.mission.find((m) => m.id === 'lesson').points === 10, 'missão mostra os pontos de cada passo');
+r = await call('GET', '/gamification/today', { token: b });
+ok(done('post') && !done('lesson') && !done('comment') && r.data.streak.current === 1, 'missão de B: só o post');
+
+// Liga da semana
+r = await call('GET', '/gamification/leaderboard?period=week', { token: b });
+ok(r.status === 200 && r.data.period === 'week' && r.data.entries[0].user.name === 'Aluno A' && r.data.entries[0].points === 72, 'liga da semana soma a atividade desde segunda');
+ok(r.data.me.position === 2, 'liga mostra a posição de quem está vendo');
+ok(r.data.week.daysLeft >= 0 && r.data.week.daysLeft <= 6 && new Date(r.data.week.endsAt) > new Date(), 'liga termina no fim do domingo');
+ok(r.data.week.lastPodium.length === 0, 'sem pódio da semana passada numa plataforma nova');
+r = await call('GET', '/gamification/leaderboard', { token: b });
+ok(r.data.week === undefined, 'ranking geral não traz dados da liga');
+
+// Regras de dias seguidos, direto na função
+{
+  const { createRequire } = await import('node:module');
+  const { streakFor, addDays, dayKey, weekStartKey } = createRequire(import.meta.url)('@plataforma/shared');
+  const t = '2026-12-16'; // quarta
+  const set = (...ns) => new Set(ns.map((n) => addDays(t, n)));
+  let s = streakFor(set(0, -1, -2, -5, -6, -7, -8), t);
+  ok(s.current === 3 && s.best === 4 && s.activeToday, 'sequência atual 3, melhor 4');
+  s = streakFor(set(-1, -2), t);
+  ok(s.current === 2 && !s.activeToday, 'sem atividade hoje, a sequência de ontem ainda vale');
+  s = streakFor(set(-2), t);
+  ok(s.current === 0 && s.best === 1, 'um dia inteiro parado zera a sequência');
+  ok(weekStartKey(t) === '2026-12-14' && weekStartKey('2026-12-20') === '2026-12-14' && weekStartKey('2026-12-21') === '2026-12-21', 'a semana começa na segunda');
+  ok(dayKey(new Date('2026-12-17T02:30:00Z')) === '2026-12-16' && dayKey(new Date('2026-12-17T03:00:00Z')) === '2026-12-17', 'o dia vira à meia-noite de Brasília');
+  ok(streakFor(set(0), t).week.filter((d) => d.future).length === 4, 'dias que ainda não chegaram ficam marcados como futuros');
+}
+
 // Apagar tira pontos
 await call('DELETE', `/community/comments/${commentId}`, { token: a });
 r = await call('GET', '/gamification/me', { token: a });

@@ -84,7 +84,7 @@ npm run dev
 - Pontos calculados na hora a partir da atividade real: aula concluída 10, curso concluído 50, post 5, comentário 2, curtida recebida 1 (curtir o próprio post não conta).
 - Não há saldo guardado: apagar um post ou desmarcar uma aula tira os pontos. Não precisou de migração.
 - 10 níveis (Iniciante → Lenda) e 10 conquistas automáticas, definidos em `packages/shared/src/gamification.ts`.
-- Ranking em `/ranking` (geral ou últimos 30 dias), só com alunos; a equipe vê os próprios pontos mas não entra.
+- Ranking em `/ranking` (semana, últimos 30 dias ou geral), só com alunos; a equipe vê os próprios pontos mas não entra.
 - Rotas: `GET /gamification/me` e `GET /gamification/leaderboard?period=all|30d` (logado).
 - Ainda não tem: pontos e níveis configuráveis por cliente, prêmios, notificação ao subir de nível. Com muitos alunos, o cálculo na hora deve virar um resumo guardado por usuário.
 
@@ -102,7 +102,9 @@ npm run dev
 
 - Proposta aprovada em `docs/layout/proposta-layout-2.html` (a primeira, descartada, está em `proposta-layout.html`).
 - **Etapa 1 (feita):** menu lateral para quem está logado (no celular vira barra de baixo), com o anel de nível; o início abre na **trilha** do curso (uma parada por aula, a próxima em destaque) quando o aluno já tem algum curso; a vitrine foi para `/cursos`; `/admin` virou a **visão geral** (onde os alunos param, alunos esfriando, atividade em 12 semanas), servida por `GET /admin/insights`.
-- **Próximas etapas:** 2) dias seguidos, missão do dia e liga semanal; 3) tipos de post, reações e melhor resposta; 4) momentos marcados no vídeo.
+- **Etapa 2 (feita):** na lateral da trilha, **dias seguidos** (aula concluída, post ou comentário contam o dia; recorde e a semana de segunda a domingo) e **missão de hoje** (concluir uma aula, comentar, publicar; mostra os pontos que cada passo já vale, sem bônus). `/ranking` abre na **liga da semana**: pontos desde segunda, linha do pódio depois do 3º, dias que faltam e pódio da semana passada. Rotas: `GET /gamification/today` e `GET /gamification/leaderboard?period=week`. Sem migração. Dias e semanas seguem o horário de Brasília, fixo no código.
+- Ainda não tem na etapa 2: divisões da liga (subir de Prata para Ouro), bônus de pontos por completar a missão, "entrar na plataforma" como passo da missão, aviso quando a sequência está para cair.
+- **Próximas etapas:** 3) tipos de post, reações e melhor resposta; 4) momentos marcados no vídeo.
 - Títulos em Bricolage Grotesque nos sites dos clientes; o corpo segue a fonte escolhida na tela Marca.
 
 ## Segurança da base
@@ -121,7 +123,7 @@ npm run dev
 - Rotas: `/platform/admin/…` e `GET /auth/handoff`. Migração `0005_platform_admin`.
 - Ainda não tem: vários administradores, registro de quem fez o quê, planos, cobrança e limites por cliente, excluir cliente.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 33 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral, sempre contra uma API recém-iniciada):
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 53 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)

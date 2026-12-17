@@ -16,6 +16,11 @@ export class GamificationController {
     return this.gamification.summary(ctx.tenant!.id, a.user);
   }
 
+  @Get('today')
+  today(@Ctx() ctx: RequestContext, @CurrentAuth() a: AuthContext) {
+    return this.gamification.today(ctx.tenant!.id, a.user);
+  }
+
   @Get('leaderboard')
   leaderboard(
     @Ctx() ctx: RequestContext,

@@ -113,9 +113,81 @@ export function achievementsFor(s: ActivityStats): AchievementStatus[] {
 }
 
 export const leaderboardQuerySchema = z.object({
-  /** all = desde sempre; 30d = últimos 30 dias. */
-  period: z.enum(['all', '30d']).default('all'),
+  /** all = desde sempre; 30d = últimos 30 dias; week = liga da semana (segunda a domingo). */
+  period: z.enum(['all', '30d', 'week']).default('all'),
 });
+
+/**
+ * Dias e semanas seguem o horário de Brasília (UTC-3, sem horário de verão).
+ * Quando houver clientes em outros fusos, isto vira configuração do cliente.
+ */
+const TZ_OFFSET_MS = -3 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Dia local no formato AAAA-MM-DD. */
+export function dayKey(d: Date): string {
+  return new Date(d.getTime() + TZ_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** Instante (UTC) em que começa o dia local `key`. */
+export function dayStart(key: string): Date {
+  return new Date(Date.parse(`${key}T00:00:00.000Z`) - TZ_OFFSET_MS);
+}
+
+export function addDays(key: string, n: number): string {
+  return new Date(Date.parse(`${key}T00:00:00.000Z`) + n * DAY).toISOString().slice(0, 10);
+}
+
+/** Segunda-feira da semana do dia `key`. */
+export function weekStartKey(key: string): string {
+  const dow = new Date(`${key}T00:00:00.000Z`).getUTCDay(); // 0 = domingo
+  return addDays(key, -((dow + 6) % 7));
+}
+
+export const WEEKDAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'] as const;
+
+export interface StreakInfo {
+  /** Dias seguidos com atividade, contando hoje ou terminando ontem. */
+  current: number;
+  best: number;
+  activeToday: boolean;
+  /** A semana atual, de segunda a domingo. */
+  week: { label: string; date: string; active: boolean; isToday: boolean; future: boolean }[];
+}
+
+/** `days` = conjunto de dias locais em que o aluno fez alguma coisa. */
+export function streakFor(days: Set<string>, today: string): StreakInfo {
+  const activeToday = days.has(today);
+  let current = 0;
+  for (let k = activeToday ? today : addDays(today, -1); days.has(k); k = addDays(k, -1)) current++;
+  let best = 0;
+  for (const k of days) {
+    if (days.has(addDays(k, -1))) continue; // só conta a partir do primeiro dia de cada sequência
+    let n = 0;
+    for (let j = k; days.has(j); j = addDays(j, 1)) n++;
+    if (n > best) best = n;
+  }
+  const monday = weekStartKey(today);
+  const week = WEEKDAYS.map((label, i) => {
+    const date = addDays(monday, i);
+    return { label, date, active: days.has(date), isToday: date === today, future: date > today };
+  });
+  return { current, best, activeToday, week };
+}
+
+export type MissionId = 'lesson' | 'comment' | 'post';
+export interface MissionItem {
+  id: MissionId;
+  label: string;
+  points: number;
+  done: boolean;
+}
+
+export interface TodayResponse {
+  date: string;
+  streak: StreakInfo;
+  mission: MissionItem[];
+}
 export type LeaderboardQuery = z.infer<typeof leaderboardQuerySchema>;
 
 export interface GamificationSummary {
@@ -140,4 +212,12 @@ export interface LeaderboardResponse {
   entries: LeaderboardEntry[];
   /** Posição de quem está vendo, mesmo fora do topo; null para a equipe ou quem não tem pontos. */
   me: LeaderboardEntry | null;
+  /** Só na liga da semana. */
+  week?: {
+    /** Fim da semana: domingo, 23h59 (instante ISO da virada para segunda). */
+    endsAt: string;
+    daysLeft: number;
+    /** Os três primeiros da semana passada. */
+    lastPodium: { position: number; name: string; points: number }[];
+  };
 }
