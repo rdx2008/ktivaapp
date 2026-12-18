@@ -1788,7 +1788,7 @@ body:has(.rail) {
   place-items: center;
   font-size: 0.8rem;
   font-weight: 700;
-  border: 2px solid var(--color-border);
+  border: 2px solid color-mix(in srgb, var(--color-text) 16%, transparent);
   color: var(--color-primary-contrast, #fff);
 }
 .week li.on > span[aria-hidden] {
@@ -1827,7 +1827,7 @@ body:has(.rail) {
   width: 22px;
   height: 22px;
   border-radius: 7px;
-  border: 2px solid var(--color-border);
+  border: 2px solid color-mix(in srgb, var(--color-text) 16%, transparent);
   display: grid;
   place-items: center;
   font-size: 0.75rem;
@@ -1870,7 +1870,7 @@ body:has(.rail) {
 .rank-cut::after {
   content: '';
   flex: 1;
-  border-top: 1px dashed var(--color-border);
+  border-top: 1px dashed color-mix(in srgb, var(--color-text) 16%, transparent);
 }
 .last-podium {
   list-style: none;
@@ -1950,4 +1950,87 @@ button.kind-chip {
 }
 .comment.best > .badge {
   margin-bottom: 6px;
+}
+
+/* Etapa 4: momentos marcados no vídeo */
+.moments {
+  display: grid;
+  gap: 14px;
+}
+.moments .card-title {
+  margin: 0;
+}
+.moment-line {
+  position: relative;
+  height: 6px;
+  margin: 6px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.moment-line button {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: var(--color-primary);
+  cursor: pointer;
+}
+.moment-line button:disabled {
+  cursor: default;
+}
+.moment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.moment-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.moment-time {
+  min-width: 56px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+button.moment-time {
+  cursor: pointer;
+}
+button.moment-time:hover {
+  background: color-mix(in srgb, var(--color-primary) 26%, transparent);
+}
+.moment-form {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+.moment-form > p,
+.moment-form > .alert {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .moment-form {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .moment-form > .btn {
+    grid-column: 1 / -1;
+  }
 }

@@ -64,3 +64,29 @@ function yt(id: string): VideoSource {
     src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1`,
   };
 }
+
+/**
+ * Endereço do player embutido já começando no segundo pedido (YouTube e Vimeo).
+ * Devolve null para players em que não sabemos fazer isso: Panda, Bunny e arquivos (o arquivo pula direto no <video>).
+ */
+export function videoAt(source: VideoSource, seconds: number): string | null {
+  if (source.kind !== 'iframe') return null;
+  const s = Math.max(0, Math.floor(seconds));
+  let url: URL;
+  try {
+    url = new URL(source.src);
+  } catch {
+    return null;
+  }
+  if (source.provider === 'youtube') {
+    url.searchParams.set('start', String(s));
+    url.searchParams.set('autoplay', '1');
+    return url.toString();
+  }
+  if (source.provider === 'vimeo') {
+    url.searchParams.set('autoplay', '1');
+    url.hash = `t=${s}s`;
+    return url.toString();
+  }
+  return null;
+}

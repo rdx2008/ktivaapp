@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { LessonDetail } from '@plataforma/shared';
+import type { LessonDetail, LessonMoment } from '@plataforma/shared';
 import { CompleteButton } from '@/components/courses/CompleteButton';
 import { LessonList } from '@/components/courses/LessonSidebar';
 import { ProgressBar } from '@/components/courses/ProgressBar';
 import { TenantHeader } from '@/components/TenantHeader';
-import { VideoPlayer } from '@/components/VideoPlayer';
+import { LessonStage } from '@/components/courses/LessonStage';
 import { requireTenant } from '@/lib/guards';
 import { getMe, serverApi } from '@/lib/server-api';
 
@@ -44,6 +44,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (r.status !== 200 || !r.data) notFound();
   const lesson = r.data.lesson;
   if (lesson.course.id !== id) notFound();
+  const moments = (await serverApi<{ moments: LessonMoment[] }>(`/lessons/${lesson.id}/moments`)).data?.moments ?? [];
 
   return (
     <>
@@ -53,7 +54,15 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           <Link href={`/cursos/${lesson.course.id}`} className="back-link">
             ← {lesson.course.title}
           </Link>
-          <VideoPlayer url={lesson.videoUrl} title={lesson.title} />
+          <LessonStage
+            key={lesson.id}
+            lessonId={lesson.id}
+            title={lesson.title}
+            videoUrl={lesson.videoUrl}
+            durationSeconds={lesson.durationSeconds}
+            initialMoments={moments}
+            canPost={!!me}
+          />
           <div className="lesson-head">
             <div>
               <span className="muted small">{lesson.moduleTitle}</span>

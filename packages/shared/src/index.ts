@@ -7,6 +7,7 @@ export * from './theme';
 export * from './schemas';
 export * from './courses';
 export * from './video';
+export * from './moments';
 export * from './cohorts';
 export * from './community';
 export * from './gamification';

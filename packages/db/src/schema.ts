@@ -285,6 +285,30 @@ export const communityGroupCohorts = pgTable(
   (t) => [primaryKey({ columns: [t.groupId, t.cohortId] }), index('community_group_cohorts_cohort_idx').on(t.cohortId)],
 );
 
+/** Momentos que os alunos marcam no vídeo de uma aula. */
+export const lessonMoments = pgTable(
+  'lesson_moments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => lessons.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    seconds: integer('seconds').notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('lesson_moments_lesson_idx').on(t.lessonId, t.seconds)],
+);
+
 /** post = conversa livre; win = vitória; question = dúvida; tip = dica. */
 export const postKind = pgEnum('post_kind', ['post', 'win', 'question', 'tip']);
 

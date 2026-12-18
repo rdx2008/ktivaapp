@@ -50,6 +50,13 @@
       "when": 1797498224444,
       "tag": "0006_post_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797498691075,
+      "tag": "0007_lesson_moments",
+      "breakpoints": true
     }
   ]
 }

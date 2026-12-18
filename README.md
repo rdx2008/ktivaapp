@@ -106,7 +106,8 @@ npm run dev
 - Ainda não tem na etapa 2: divisões da liga (subir de Prata para Ouro), bônus de pontos por completar a missão, "entrar na plataforma" como passo da missão, aviso quando a sequência está para cair.
 - **Etapa 3 (feita):** na comunidade, cada post tem um **tipo** (conversa, vitória, dúvida, dica), escolhido ao escrever e usado como filtro (`/comunidade?tipo=`). **Reações** por tipo: aplausos e "me inspirou" na vitória, "me ajudou" na dica, curtir nos demais; uma reação por pessoa em cada post, e cada reação recebida vale 1 ponto. Em dúvidas, quem perguntou ou a equipe marca a **melhor resposta**: ela sobe para o topo, a dúvida aparece como resolvida e quem respondeu ganha 15 pontos (responder a própria dúvida não vale). Rotas: `kind` em `POST /community/groups/:id/posts` e em `GET /community/feed`, `reaction` em `PUT /community/posts/:id/like`, `PUT /community/comments/:id/best`. Migração `0006_post_kinds`.
 - Ainda não tem na etapa 3: "salvar" post, lista de quem mais ajudou na semana, contagem de dúvidas sem resposta, trocar o tipo de um post já publicado, ligar a dúvida a uma aula.
-- **Próxima etapa:** 4) momentos marcados no vídeo.
+- **Etapa 4 (feita):** abaixo do vídeo da aula, **momentos da turma**: o aluno marca um tempo do vídeo com uma anotação, e todos que têm acesso à aula veem a lista e os pontos na linha do tempo. Em vídeo por arquivo (`.mp4`/`.m3u8`) o tempo é lido do player e o clique pula direto; em YouTube e Vimeo o tempo é digitado e o clique recarrega o vídeo já no ponto; em Panda e Bunny o tempo é digitado e o salto é manual. Autor e equipe apagam; até 20 momentos por aluno em cada aula. Rotas: `GET`/`POST /lessons/:id/moments` e `DELETE /moments/:id`. Migração `0007_lesson_moments`.
+- Ainda não tem na etapa 4: ler o tempo e pular sem recarregar em YouTube/Vimeo/Panda/Bunny, pontos por marcar momento, reações e respostas num momento, momentos na visão geral do painel.
 - Títulos em Bricolage Grotesque nos sites dos clientes; o corpo segue a fonte escolhida na tela Marca.
 
 ## Segurança da base
@@ -125,7 +126,7 @@ npm run dev
 - Rotas: `/platform/admin/…` e `GET /auth/handoff`. Migração `0005_platform_admin`.
 - Ainda não tem: vários administradores, registro de quem fez o quê, planos, cobrança e limites por cliente, excluir cliente.
 
-Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 53 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral + 33 de tipos de post, sempre contra uma API recém-iniciada):
+Testes ponta a ponta da API (39 verificações de cursos + 24 de turmas + 43 de comunidade + 53 de gamificação + 43 de integrações + 42 do painel da plataforma + 12 de login + 17 da visão geral + 33 de tipos de post + 38 de momentos, sempre contra uma API recém-iniciada):
 
 ```powershell
 # terminal 1, dentro de apps/api (depois de npm run build)
